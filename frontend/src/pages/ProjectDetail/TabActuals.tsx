@@ -652,49 +652,50 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
                     <div className="flex items-center justify-between">
                         {selectedActualIds.size > 0 && (
                             <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <span className="inline-flex shrink-0 cursor-default items-center justify-center rounded-lg border border-transparent bg-clip-padding text-xs font-medium whitespace-nowrap transition-all outline-none aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40 h-8 px-2">
-                                        ({selectedActualIds.size}) sel
-                                    </span>
+                                <DropdownMenuTrigger render={<span className="inline-flex items-center justify-center rounded-lg border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground h-8" onClick={(e) => {
+                                    e.stopPropagation();
+                                }}>
+                                    {selectedActualIds.size} selected
+                                </span>}>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    {/* Assign to User menu item */}
-                                    <DropdownMenuItem onClick={() => {
-                                        setIsAssignToMenuOpen(true);
-                                        loadUsers();
-                                    }}>
-                                        Assign to User
-                                    </DropdownMenuItem>
-                                    {/* Register to Transaction menu item */}
-                                    <DropdownMenuItem onClick={() => {
-                                        setIsRegisterToTransactionModalOpen(true);
-                                        setSelectedProjectId(null);
-                                        setTransactionsForSelectedProject([]);
-                                        setSelectedTransactionId(null);
-                                        if (projectId) {
-                                            setSelectedProjectId(projectId);
-                                            loadTransactionsForProject(projectId);
-                                        }
-                                    }} disabled={selectedActualIds.size === 0}>
-                                        Register to Transaction
-                                    </DropdownMenuItem>
-                                    {/* Clone to Transaction menu item */}
-                                    <DropdownMenuItem onClick={() => {
-                                        setIsCloneToTransactionModalOpen(true);
-                                        setCloneTransactionName("");
-                                        if (selectedActualIds.size === 1) {
-                                            const actual = actuals.find(a => a.id === Array.from(selectedActualIds)[0]);
-                                            setCloneTransactionName(actual?.name || '');
-                                        }
-                                    }} disabled={selectedActualIds.size === 0}>
-                                        Clone to Transaction
-                                    </DropdownMenuItem>
-                                    {/* Delete menu item */}
-                                    <div className="border-b border-border" />
-                                    <DropdownMenuItem onClick={handleDeleteSelected} className="text-red-600 hover:text-red-700 hover:bg-red-50">
-                                        Delete
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
+                                        {/* Assign to User menu item */}
+                                        <DropdownMenuItem onClick={() => {
+                                            setIsAssignToMenuOpen(true);
+                                            loadUsers();
+                                        }}>
+                                            Assign to User
+                                        </DropdownMenuItem>
+                                        {/* Register to Transaction menu item */}
+                                        <DropdownMenuItem onClick={() => {
+                                            setIsRegisterToTransactionModalOpen(true);
+                                            setSelectedProjectId(null);
+                                            setTransactionsForSelectedProject([]);
+                                            setSelectedTransactionId(null);
+                                            if (projectId) {
+                                                setSelectedProjectId(projectId);
+                                                loadTransactionsForProject(projectId);
+                                            }
+                                        }} disabled={selectedActualIds.size === 0}>
+                                            Register to Transaction
+                                        </DropdownMenuItem>
+                                        {/* Clone to Transaction menu item */}
+                                        <DropdownMenuItem onClick={() => {
+                                            setIsCloneToTransactionModalOpen(true);
+                                            setCloneTransactionName("");
+                                            if (selectedActualIds.size === 1) {
+                                                const actual = actuals.find(a => a.id === Array.from(selectedActualIds)[0]);
+                                                setCloneTransactionName(actual?.name || '');
+                                            }
+                                        }} disabled={selectedActualIds.size === 0}>
+                                            Clone to Transaction
+                                        </DropdownMenuItem>
+                                        <div className="border-b border-border" />
+                                        {/* Delete menu item - always last */}
+                                        <DropdownMenuItem onClick={handleDeleteSelected} className="font-bold text-red-600 hover:text-red-700 hover:bg-red-50">
+                                            Delete
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
                             </DropdownMenu>
                         )}
                         <div className="flex flex-wrap items-center gap-4">

@@ -9,8 +9,8 @@ import {
     LoginRequest,
     RegisterRequest
 } from '../controller/auth.js';
-import { verifyToken } from '../utils/jwt.js';
 import { User } from '../model/user.js';
+import { verifyToken } from '../utils/jwt.js';
 
 const authRoute = async (app: FastifyInstance): Promise<void> => {
     app.post(

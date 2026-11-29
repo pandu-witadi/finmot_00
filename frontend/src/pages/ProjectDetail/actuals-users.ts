@@ -1,11 +1,8 @@
-import { User } from "./ProjectActuals";
+import { User } from "./types/project-detail";
 
-export function filterUsers(
-    users: User[],
-    searchTerm: string
-): User[] {
+export function filterUsers(users: User[], searchTerm: string): User[] {
     if (!users || users.length === 0) return [];
-    return users.filter(user =>
+    return users.filter((user) =>
         user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.email.toLowerCase().includes(searchTerm.toLowerCase())
     );

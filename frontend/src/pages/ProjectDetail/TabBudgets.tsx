@@ -787,8 +787,8 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
     const renderToolbar = () => (
         <div className="flex items-center justify-between">
             <div className="flex gap-2">
-                <Button onClick={() => setIsAddHeaderDialogOpen(true)}>
-                    Add Header
+                <Button onClick={() => setIsAddHeaderDialogOpen(true)} className="text-amber-900 hover:text-amber-950 text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1.5">
+                    + Header
                 </Button>
                 <Button
                     variant="outline"
@@ -894,7 +894,7 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
                                                         const selectedInHeader = Array.from(selectedBudgetIds).filter(id => associatedBudgets.some(b => b.id === id));
                                                         setBudgetsToDelete(selectedInHeader);
                                                         setIsDeleteConfirmOpen(true);
-                                                    }}>
+                                                    }} className="font-bold text-red-600 hover:text-red-700 hover:bg-red-50">
                                                         Delete
                                                     </DropdownMenuItem>
                                                 </>
@@ -905,11 +905,11 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
                             )}
                             <Button
                                 variant="ghost"
-                                size="icon"
                                 onClick={(e) => { e.stopPropagation(); setSelectedHeaderId(header.id); setIsAddBudgetDialogOpen(true); }}
                                 title="Add budget"
+                                className="text-amber-900 hover:text-amber-950 text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1.5"
                             >
-                                +
+                                + Budget
                             </Button>
                             <Button
                                 variant="ghost"

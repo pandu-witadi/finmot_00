@@ -1,13 +1,12 @@
-// Core dependencies: 
-// - React hooks for state management, 
-// - router navigation, 
-// - API services, 
-// - UI components, 
-// - drag-and-drop utilities
+// Core dependencies:
+// - React hooks for state management
+// - router navigation for routing
+// - API services for data fetching
+// - UI components for layout
+// - drag-and-drop utilities for reordering
 
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
 import { toast } from "react-hot-toast";
 import { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -33,20 +32,6 @@ import { formatDate } from "@/utils/dateFormatters";
 import { TypeBadge } from "./components/TypeBadge";
 import { DoneBadge } from "./components/DoneBadge";
 
-
-// =============================================================================
-// TabTransactions Component
-// =============================================================================
-// Manages transactions for a project with drag-and-drop reordering
-// Supports:
-// - Transaction CRUD operations (create, read, update, delete)
-// - Transaction drag-and-drop sorting
-// - Bulk transaction selection with batch operations (delete)
-// - Position persistence for transactions via API
-// - Search by name, tags, exDate
-// - Filter by type (income/expense)
-// - Sort by date
-
 // Props interface for TabTransactions component
 // projectId: The ID of the project whose transactions are being managed
 interface TabTransactionsProps {
@@ -70,12 +55,11 @@ function TransactionSortableRow({ id, children, disabled }: { id: string; childr
     );
 }
 
-
 // =============================================================================
 // MAIN COMPONENT: TabTransactions
 export function TabTransactions({ projectId }: TabTransactionsProps) {
     const navigate = useNavigate();
-    
+
     // Core data state: transactions
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [actualsByTransaction, setActualsByTransaction] = useState<{[transactionId: string]: {id: string, name: string, amount: number, exDate: Date, projectName: string, projectId: string}[]}>({});
@@ -94,12 +78,16 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
         active: true,
     });
 
-    
-
     // UI state for UI interactions: selected transactions, delete confirmations, user lookup
     const [selectedTransactionIds, setSelectedTransactionIds] = useState<Set<string>>(new Set<string>());
     const [transactionsToDelete, setTransactionsToDelete] = useState<string[]>([]);
+    
+    // User assignment state
+    const [isAssignToMenuOpen, setIsAssignToMenuOpen] = useState(false);
+    const [assignToSearchTerm, setAssignToSearchTerm] = useState("");
     const [allUsers, setAllUsers] = useState<{id: string, name: string, email: string}[]>([]);
+    const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+    const [selectedUsers, setSelectedUsers] = useState<Set<string>>(new Set<string>());
 
     // Filter and sort state
     const [searchNameTerm, setSearchNameTerm] = useState("");
@@ -139,10 +127,10 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
             const deletePromises = transactionsToDelete.map(async (transactionId) => {
                 await transactionApi.delete(transactionId);
             });
-            
+
             await Promise.all(deletePromises);
             toast.success(`Successfully deleted ${transactionsToDelete.length} transaction${transactionsToDelete.length !== 1 ? 's' : ''}`);
-            
+
             setIsDeleteConfirmOpen(false);
             setTransactionsToDelete([]);
             setSelectedTransactionIds(new Set<string>());
@@ -153,43 +141,83 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
         }
     };
 
+    // =============================================================================
+    // USER MANAGEMENT
+    // =============================================================================
+
+    // Load users (lazy load - only when needed)
+    const loadUsers = async () => {
+        if (allUsers.length > 0) return;
+        setIsLoadingUsers(true);
+        try {
+            const res = await userApi.getAll();
+            const users = Array.isArray(res.data) ? res.data : [];
+            setAllUsers(users);
+        } catch (error: any) {
+            toast.error("Failed to load users");
+        } finally {
+            setIsLoadingUsers(false);
+        }
+    };
+
+    // Assign selected transactions to a user
+    const handleAssignTo = async () => {
+        if (selectedTransactionIds.size === 0) return;
+
+        const user_ids = Array.from(selectedUsers);
+        if (user_ids.length === 0) {
+            toast.error("Please select at least one user");
+            return;
+        }
+
+        if (!window.confirm(`Assign ${selectedTransactionIds.size} selected transaction(s) to ${user_ids.length} user(s)?`)) {
+            return;
+        }
+
+        try {
+            await Promise.all(Array.from(selectedTransactionIds).map(transactionId =>
+                transactionApi.update(transactionId, { assignedTo: Array.from(selectedUsers)[0] })
+            ));
+            toast.success(`${selectedTransactionIds.size} transaction(s) assigned successfully`);
+            setSelectedTransactionIds(new Set<string>());
+            setSelectedUsers(new Set<string>());
+            setIsAssignToMenuOpen(false);
+            await loadData();
+        } catch (error: any) {
+            const errorMessage = error?.response?.data?.error || "Failed to assign transactions";
+            toast.error(errorMessage);
+        }
+    };
+
     // Load data when projectId changes (effect hook)
     useEffect(() => {
         loadData();
     }, [projectId]);
 
     // =============================================================================
-// FORM RESET HELPERS
-// =============================================================================
-
-    
-
+    // SINGLE TRANSACTION OPERATIONS
     // =============================================================================
-// SINGLE TRANSACTION OPERATIONS
-// =============================================================================
 
     const loadData = async () => {
         try {
-            const [transactionsRes, actualsRes, projectsRes, usersRes] = await Promise.all([
+            const [transactionsRes, actualsRes, projectsRes] = await Promise.all([
                 transactionApi.getAllByProject(projectId),
                 actualApi.getAll(),
-                api.get('/project'),
-                userApi.getAll()
+                api.get('/project')
             ]);
-            
+
             const transactionsData = Array.isArray(transactionsRes.data) ? transactionsRes.data : [];
-            
+
             // Load users for assignedTo name lookup
-            const allUsersData = Array.isArray(usersRes.data) ? usersRes.data : [];
-            setAllUsers(allUsersData);
-            
+            // const allUsersData = Array.isArray(usersRes.data) ? usersRes.data : [];
+
             const sortedTransactions = transactionsData.sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
             setTransactions(sortedTransactions);
-            
+
             // Create projects map for quick lookup
             const projectsData = Array.isArray(projectsRes.data) ? projectsRes.data : [];
             const projectsMap = new Map(projectsData.map((p: any) => [String(p._id || p.id), p.name]));
-            
+
             // Group actuals by transaction ID for quick lookup
             const actualsData = Array.isArray(actualsRes.data) ? actualsRes.data : [];
             const actualsMap: {[transactionId: string]: {id: string, name: string, amount: number, exDate: Date, projectName: string, projectId: string}[]} = {};
@@ -263,8 +291,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
     // Get user name by ID, fallback to '—' if not found or null
     function getAssignedToName(userId: string | null): string {
         if (!userId) return '—';
-        const user = allUsers.find(u => String(u.id) === String(userId));
-        return user ? user.name : '—';
+        return '—';
     }
 
     // Filter transactions by type (income/expense/all)
@@ -324,8 +351,8 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
     };
 
     // =============================================================================
-// DRAG AND DROP HANDLERS
-// =============================================================================
+    // DRAG AND DROP HANDLERS
+    // =============================================================================
 
     // Handle drag end for transaction reordering
     const handleDragEnd = (event: DragEndEvent) => {
@@ -355,7 +382,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
     // Save the current order of transactions to the project
     const handleSaveTransactionPositions = async () => {
         if (!window.confirm("Save transaction positions?")) return;
-        
+
         const transactionOrder = transactions.map(t => t.id);
         try {
             await transactionApi.updateBulkPosition(projectId, transactionOrder);
@@ -367,7 +394,144 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
     };
 
     // =============================================================================
-    // UI RENDERERS
+    // ADD DIALOG RENDERER
+    // =============================================================================
+
+    const renderAddTransactionDialog = () => {
+        if (!isAddDialogOpen) return null;
+
+        return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+                <div className="bg-background rounded-lg shadow-lg w-[500px] max-h-[90vh] flex flex-col">
+                    <div className="p-4 border-b">
+                        <h3 className="text-lg font-semibold">Add Transaction</h3>
+                        <p className="text-sm text-muted-foreground">Create a new transaction for this project</p>
+                    </div>
+
+                    <div className="flex-1 overflow-auto p-4 space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Name *</label>
+                            <input
+                                type="text"
+                                value={transactionForm.name}
+                                onChange={(e) => setTransactionForm({ ...transactionForm, name: e.target.value })}
+                                placeholder="Transaction name"
+                                className="w-full px-3 py-2 border border-input bg-background rounded-md"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Type *</label>
+                            <div className="flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant={transactionForm.type === 'income' ? 'default' : 'outline'}
+                                    onClick={() => setTransactionForm({ ...transactionForm, type: 'income' })}
+                                    className="flex-1"
+                                >
+                                    Income
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant={transactionForm.type === 'expense' ? 'default' : 'outline'}
+                                    onClick={() => setTransactionForm({ ...transactionForm, type: 'expense' })}
+                                    className="flex-1"
+                                >
+                                    Expense
+                                </Button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Amount *</label>
+                            <input
+                                type="number"
+                                value={transactionForm.amount || ''}
+                                onChange={(e) => setTransactionForm({ ...transactionForm, amount: parseFloat(e.target.value) || 0 })}
+                                placeholder="0.00"
+                                className="w-full px-3 py-2 border border-input bg-background rounded-md"
+                                min="0"
+                                step="0.01"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Tags</label>
+                            <input
+                                type="text"
+                                value={transactionForm.tags}
+                                onChange={(e) => setTransactionForm({ ...transactionForm, tags: e.target.value })}
+                                placeholder="comma,separated,tags"
+                                className="w-full px-3 py-2 border border-input bg-background rounded-md"
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                id="active"
+                                checked={transactionForm.active}
+                                onChange={(e) => setTransactionForm({ ...transactionForm, active: e.target.checked })}
+                                className="h-4 w-4 accent-primary"
+                            />
+                            <label htmlFor="active" className="text-sm font-medium">Active</label>
+                        </div>
+                    </div>
+
+                    <div className="p-4 border-t flex justify-end gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsAddDialogOpen(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button onClick={handleAddTransaction}>
+                            Create Transaction
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // =============================================================================
+    // DELETE CONFIRMATION DIALOG RENDERER
+    // =============================================================================
+
+    const renderDeleteConfirmDialog = () => {
+        const deletableCount = transactionsToDelete.length;
+
+        return (
+            <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete Transactions</DialogTitle>
+                        <DialogDescription>
+                            {deletableCount > 0 ? (
+                                <p>Are you sure you want to delete {deletableCount} transaction{deletableCount !== 1 ? 's' : ''}? Connected actuals will be detached.</p>
+                            ) : (
+                                <p>No transactions selected for deletion.</p>
+                            )}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => {
+                            setIsDeleteConfirmOpen(false);
+                            setTransactionsToDelete([]);
+                        }}>
+                            Cancel
+                        </Button>
+                        <Button variant="destructive" onClick={handleDeleteSelectedTransactions} disabled={deletableCount === 0}>
+                            Delete {deletableCount} transaction{deletableCount !== 1 ? 's' : ''}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
+    };
+
+    // =============================================================================
+    // MAIN RENDER
     // =============================================================================
 
     // Render the loading spinner while data is being fetched
@@ -378,29 +542,6 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
             </div>
         );
     }
-
-    // Render the toolbar with Add Transaction button and Save Transaction Positions button
-    const renderToolbar = () => (
-        <div className="flex items-center justify-between">
-            <div className="flex gap-2">
-                <Button onClick={() => setIsAddDialogOpen(true)}>
-                    Add Transaction
-                </Button>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={handleSaveTransactionPositions}
-                    title="Save Transaction Positions"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-save">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                        <path d="M17 21v-8H7v8" />
-                        <path d="M7 10V3a1 1 0 0 1 1-1h5v7" />
-                    </svg>
-                </Button>
-            </div>
-        </div>
-    );
 
     // Render the transaction table (single table, no header grouping)
     const renderTransactionTable = () => {
@@ -537,7 +678,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                 </TransactionSortableRow>
             );
         }
-        
+
         // Shared cells for transaction data that spans across all actual rows
         const sharedCells = (
             <>
@@ -639,55 +780,32 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
     };
 
     // =============================================================================
-    // DIALOG RENDERERS
-    // =============================================================================
-
-    // Render delete confirmation dialog
-    const renderDeleteConfirmDialog = () => {
-        const deletableCount = transactionsToDelete.length;
-        
-        return (
-            <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Delete Transactions</DialogTitle>
-                        <DialogDescription>
-                            {deletableCount > 0 ? (
-                                <p>Are you sure you want to delete {deletableCount} transaction{deletableCount !== 1 ? 's' : ''}? Connected actuals will be detached.</p>
-                            ) : (
-                                <p>No transactions selected for deletion.</p>
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => {
-                            setIsDeleteConfirmOpen(false);
-                            setTransactionsToDelete([]);
-                        }}>
-                            Cancel
-                        </Button>
-                        <Button variant="destructive" onClick={handleDeleteSelectedTransactions} disabled={deletableCount === 0}>
-                            Delete {deletableCount} transaction{deletableCount !== 1 ? 's' : ''}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        );
-    };
-
-    // =============================================================================
     // MAIN RENDER
     // =============================================================================
 
     // Render the main tab content with transaction table and dialogs
     return (
         <div className="space-y-8">
-            {renderToolbar()}
-            
             <Card>
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex gap-2">
+                            {/* Add Transaction and Save Positions buttons moved here */}
+                            <Button onClick={() => setIsAddDialogOpen(true)} className="text-amber-900 hover:text-amber-950 text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1.5">
+                                + Transaction
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={handleSaveTransactionPositions}
+                                title="Save Transaction Positions"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-save">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                                    <path d="M17 21v-8H7v8" />
+                                    <path d="M7 10V3a1 1 0 0 1 1-1h5v7" />
+                                </svg>
+                            </Button>
                             {transactions.length > 0 && Array.from(selectedTransactionIds).some(id => transactions.some(t => t.id === id)) && (
                                 <DropdownMenu>
                                     <DropdownMenuTrigger render={<span className="inline-flex items-center justify-center rounded-lg border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground h-8" onClick={(e) => {
@@ -697,15 +815,20 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                                     </span>}>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                        <>
-                                            <DropdownMenuItem onClick={() => {
-                                                const selectedInTable = Array.from(selectedTransactionIds).filter(id => transactions.some(t => t.id === id));
-                                                setTransactionsToDelete(selectedInTable);
-                                                setIsDeleteConfirmOpen(true);
-                                            }}>
-                                                Delete
-                                            </DropdownMenuItem>
-                                        </>
+                                        <DropdownMenuItem onClick={() => {
+                                            setIsAssignToMenuOpen(true);
+                                            loadUsers();
+                                        }}>
+                                            Assign to User
+                                        </DropdownMenuItem>
+                                        <div className="border-b border-border" />
+                                        <DropdownMenuItem onClick={() => {
+                                            const selectedInTable = Array.from(selectedTransactionIds).filter(id => transactions.some(t => t.id === id));
+                                            setTransactionsToDelete(selectedInTable);
+                                            setIsDeleteConfirmOpen(true);
+                                        }} className="font-bold text-red-600 hover:text-red-700 hover:bg-red-50">
+                                            Delete
+                                        </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             )}
@@ -785,100 +908,80 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
             </Card>
 
             {/* Add Transaction Dialog */}
-            {isAddDialogOpen && (
+            {renderAddTransactionDialog()}
+
+            {renderDeleteConfirmDialog()}
+
+            {/* Assign to User Modal */}
+            {isAssignToMenuOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-                    <div className="bg-background rounded-lg shadow-lg w-[500px] max-h-[90vh] flex flex-col">
+                    <div className="bg-background rounded-lg shadow-lg w-[400px] max-h-[80vh] flex flex-col">
                         <div className="p-4 border-b">
-                            <h3 className="text-lg font-semibold">Add Transaction</h3>
-                            <p className="text-sm text-muted-foreground">Create a new transaction for this project</p>
+                            <h3 className="text-lg font-semibold">Assign to User</h3>
+                            <p className="text-sm text-muted-foreground">Select users for {transactions.filter(t => selectedTransactionIds.has(t.id)).length} transaction(s)</p>
                         </div>
-                        
-                        <div className="flex-1 overflow-auto p-4 space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Name *</label>
-                                <input
-                                    type="text"
-                                    value={transactionForm.name}
-                                    onChange={(e) => setTransactionForm({ ...transactionForm, name: e.target.value })}
-                                    placeholder="Transaction name"
-                                    className="w-full px-3 py-2 border border-input bg-background rounded-md"
-                                />
-                            </div>
 
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Type *</label>
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="button"
-                                        variant={transactionForm.type === 'income' ? 'default' : 'outline'}
-                                        onClick={() => setTransactionForm({ ...transactionForm, type: 'income' })}
-                                        className="flex-1"
-                                    >
-                                        Income
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant={transactionForm.type === 'expense' ? 'default' : 'outline'}
-                                        onClick={() => setTransactionForm({ ...transactionForm, type: 'expense' })}
-                                        className="flex-1"
-                                    >
-                                        Expense
-                                    </Button>
+                        <div className="p-3 border-b">
+                            <Input
+                                placeholder="Search users..."
+                                value={assignToSearchTerm}
+                                onChange={(e) => setAssignToSearchTerm(e.target.value)}
+                                className="h-8"
+                            />
+                        </div>
+
+                        <div className="flex-1 overflow-auto p-2 space-y-1">
+                            {isLoadingUsers ? (
+                                <div className="flex items-center justify-center h-32">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                                 </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Amount *</label>
-                                <input
-                                    type="number"
-                                    value={transactionForm.amount || ''}
-                                    onChange={(e) => setTransactionForm({ ...transactionForm, amount: parseFloat(e.target.value) || 0 })}
-                                    placeholder="0.00"
-                                    className="w-full px-3 py-2 border border-input bg-background rounded-md"
-                                    min="0"
-                                    step="0.01"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Tags</label>
-                                <input
-                                    type="text"
-                                    value={transactionForm.tags}
-                                    onChange={(e) => setTransactionForm({ ...transactionForm, tags: e.target.value })}
-                                    placeholder="comma,separated,tags"
-                                    className="w-full px-3 py-2 border border-input bg-background rounded-md"
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="checkbox"
-                                    id="active"
-                                    checked={transactionForm.active}
-                                    onChange={(e) => setTransactionForm({ ...transactionForm, active: e.target.checked })}
-                                    className="h-4 w-4 accent-primary"
-                                />
-                                <label htmlFor="active" className="text-sm font-medium">Active</label>
-                            </div>
+                            ) : (
+                                allUsers.filter(user => user.name.toLowerCase().includes(assignToSearchTerm.toLowerCase()) || user.email.toLowerCase().includes(assignToSearchTerm.toLowerCase())).map(user => (
+                                    <div
+                                        key={user.id}
+                                        onClick={() => {
+                                            const newSet = new Set(selectedUsers);
+                                            newSet.has(user.id) ? newSet.delete(user.id) : newSet.add(user.id);
+                                            setSelectedUsers(newSet);
+                                        }}
+                                        className={`flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-accent ${selectedUsers.has(user.id) ? 'bg-accent' : ''}`}
+                                    >
+                                        <div className={`w-4 h-4 border rounded flex items-center justify-center ${selectedUsers.has(user.id) ? 'border-primary bg-primary text-primary-foreground' : 'border-input'}`}>
+                                            {selectedUsers.has(user.id) && (
+                                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            )}
+                                        </div>
+                                        <div className="flex-1">
+                                            <div className="font-medium text-sm">{user.name}</div>
+                                            <div className="text-xs text-muted-foreground">{user.email}</div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
-                        
-                        <div className="p-4 border-t flex justify-end gap-2">
+
+                        <div className="p-3 border-t flex justify-end gap-2">
                             <Button
                                 variant="outline"
-                                onClick={() => setIsAddDialogOpen(false)}
+                                onClick={() => {
+                                    setIsAssignToMenuOpen(false);
+                                    setAssignToSearchTerm("");
+                                    setSelectedUsers(new Set<string>());
+                                }}
                             >
                                 Cancel
                             </Button>
-                            <Button onClick={handleAddTransaction}>
-                                Create Transaction
+                            <Button onClick={handleAssignTo}>
+                                Assign ({selectedUsers.size} selected)
                             </Button>
                         </div>
                     </div>
                 </div>
             )}
-
-            {renderDeleteConfirmDialog()}
         </div>
     );
 }
+
+export default TabTransactions;

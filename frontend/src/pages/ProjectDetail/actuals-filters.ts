@@ -1,4 +1,4 @@
-import { ActualWithBudgetInfo } from "./ProjectActuals";
+import { ActualWithBudgetInfo } from "./types/project-detail";
 
 export function filterActualsBySearch(
     actuals: ActualWithBudgetInfo[],
@@ -7,7 +7,7 @@ export function filterActualsBySearch(
     searchHeaderTerm: string,
     assignToSearchTerm: string
 ): ActualWithBudgetInfo[] {
-    return actuals.filter(actual => {
+    return actuals.filter((actual) => {
         const nameMatch = actual.name.toLowerCase().includes(searchNameTerm.toLowerCase());
         const tagMatch = searchTagTerm === '' || actual.tags.some((tag: string) => tag.toLowerCase().includes(searchTagTerm.toLowerCase()));
         const headerMatch = searchHeaderTerm === '' || actual.headerName.toLowerCase().includes(searchHeaderTerm.toLowerCase());
@@ -23,7 +23,7 @@ export function filterActualsByType(
     if (filterType === 'all') {
         return actuals;
     }
-    return actuals.filter(actual => actual.budgetType === filterType);
+    return actuals.filter((actual) => actual.budgetType === filterType);
 }
 
 export function sortActualsByDate(
@@ -45,8 +45,9 @@ export function calculateTotalAmount(
     selectedIds: Set<string>
 ): number {
     return Array.from(selectedIds).reduce((sum, id) => {
-        const actual = actuals.find(a => a.id === id);
-        const sign = actual?.budgetType === 'income' ? 1 : -1;
-        return sum + (actual?.amount || 0) * sign;
+        const actual = actuals.find((a) => a.id === id);
+        if (!actual) return sum;
+        const sign = actual.budgetType === 'income' ? 1 : -1;
+        return sum + (actual.amount || 0) * sign;
     }, 0);
 }
