@@ -18,6 +18,7 @@ export interface ActualWithBudgetInfo {
     updatedAt: Date;
     updatedBy: string;
     createdAt: string;
+    done: boolean;
     headerName: string;
     headerId: string;
     headerOrder: number;

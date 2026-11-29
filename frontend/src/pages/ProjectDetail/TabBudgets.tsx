@@ -22,8 +22,8 @@ import { BudgetAddDialog } from "./BudgetAddDialog";
 import { HeaderEditDialog } from "./HeaderEditDialog";
 import { ActualEditDialog } from "./ActualEditDialog";
 import { ActualRegisterDialog } from "./ActualRegisterDialog";
-import { Header } from "./useBudgetHeaders";
-import { Budget } from "./useBudgets";
+import { Header } from "./types";
+import { Budget } from "./types";
 import { EditBudgetForm, BudgetForm, EditActualForm } from "./types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -1139,7 +1139,7 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
                 {/* Actual row cells - only rendered when actuals exist */}
                 <TableCell className={`w-[28%] text-left ${lastRowClass} border-l-2 border-border border-b border-gray-200 hover:bg-muted`}>
                     <span 
-                        className="text-xs text-muted-foreground hover:underline cursor-pointer" 
+                        className="text-sm text-muted-foreground hover:underline cursor-pointer" 
                         title={actual?.name}
                         onClick={(e) => {
                             e.stopPropagation();

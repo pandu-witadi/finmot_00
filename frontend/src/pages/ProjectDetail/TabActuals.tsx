@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from "@/components/ui/table";
 
-import { Actual } from "./useActuals";
+import { Actual } from "./types";
 import { ActualEditDialog } from "./ActualEditDialog";
 import { EditActualForm } from "./types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -433,31 +433,6 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
         setTransactionsForSelectedProject([]);
         setSelectedTransactionId(null);
         loadTransactionsForProject(projectId);
-    };
-
-    // Register a single actual to a transaction
-    const handleRegisterToTransaction = async (actualId: string) => {
-        if (!selectedTransactionId) {
-            toast.error("Please select a transaction");
-            return;
-        }
-
-        try {
-            await budgetApi.registerToTransaction({
-                actualId: actualId,
-                transactionId: selectedTransactionId,
-            });
-
-            toast.success("Actual registered to transaction successfully");
-            setIsRegisterToTransactionModalOpen(false);
-            setSelectedProjectId(null);
-            setTransactionsForSelectedProject([]);
-            setSelectedTransactionId(null);
-            await loadData();
-        } catch (error: any) {
-            const errorMessage = error?.response?.data?.error || "Failed to register actual to transaction";
-            toast.error(errorMessage);
-        }
     };
 
     // Register multiple selected actuals to the same transaction

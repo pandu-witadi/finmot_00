@@ -14,7 +14,6 @@ import {
     GetTransactionsQuery
 } from '../controller/transaction.js';
 import { verifyToken } from '../utils/jwt.js';
-import { Transaction } from '../model/transaction.js';
 
 const transactionRoute = async (app: FastifyInstance): Promise<void> => {
     const verifyAuth = async (request: FastifyRequest, reply: FastifyReply) => {

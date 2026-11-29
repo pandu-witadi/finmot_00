@@ -50,8 +50,6 @@ export interface UseProjectsReturn {
     isAllSelected: boolean
     confirmDeleteIds: string[] | null
     showConfirmDialog: boolean
-    deletionStatus: Record<string, { canDelete: boolean; blockedBy: string[] }>
-    fetchDeletionStatus: (id: string) => Promise<void>
     filters: {
         search: string
         year: number | null
@@ -68,7 +66,6 @@ export function useProjects(): UseProjectsReturn {
     const [selectedProjects, setSelectedProjects] = useState<Set<string>>(new Set())
     const [isLoading, setIsLoading] = useState(true)
     const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(null)
-    const [deletionStatus, setDeletionStatus] = useState<Record<string, { canDelete: boolean; blockedBy: string[] }>>({})
     const [searchNameTerm, setSearchNameTerm] = useState("")
     const [searchTagTerm, setSearchTagTerm] = useState("")
     const [filterType, setFilterType] = useState<'all' | 'project' | 'routine' | 'other'>('all')
@@ -80,31 +77,11 @@ export function useProjects(): UseProjectsReturn {
     })
     const navigate = useNavigate()
 
-    const fetchDeletionStatus = useCallback(async (id: string) => {
-        try {
-            const response = await projectApi.getDeletionStatus(id)
-            setDeletionStatus(prev => ({
-                ...prev,
-                [id]: response.data
-            }))
-        } catch (error: any) {
-            // If project not found or other error, treat as can delete
-            setDeletionStatus(prev => ({
-                ...prev,
-                [id]: { canDelete: true, blockedBy: [] }
-            }))
-        }
-    }, [])
-
     const fetchProjects = useCallback(async () => {
         try {
             const response = await projectApi.getAll()
             const projects = response.data
             setProjects(projects)
-
-            // Fetch deletion status for all projects
-            const statusPromises = projects.map((p: Project) => fetchDeletionStatus(p.id))
-            await Promise.all(statusPromises)
         } catch (error: any) {
             const errorMessage = error?.response?.data?.error || error?.message || "Failed to load projects"
             toast.error(errorMessage)
@@ -116,7 +93,7 @@ export function useProjects(): UseProjectsReturn {
         } finally {
             setIsLoading(false)
         }
-    }, [navigate, fetchDeletionStatus])
+    }, [navigate])
 
     useEffect(() => {
         fetchProjects()
@@ -125,38 +102,8 @@ export function useProjects(): UseProjectsReturn {
     const handleDelete = useCallback(async (ids: string | string[]) => {
         const idsArray = Array.isArray(ids) ? ids : [ids]
         
-        // Check deletion status for each project
-        const toDelete: string[] = []
-        const blocked: Record<string, string[]> = {}
-        
-        for (const id of idsArray) {
-            const status = deletionStatus[id]
-            if (status && !status.canDelete) {
-                blocked[id] = status.blockedBy
-            } else {
-                toDelete.push(id)
-            }
-        }
-        
-        // If any projects are blocked, show error for those
-        if (Object.keys(blocked).length > 0) {
-            for (const [id, blockedBy] of Object.entries(blocked)) {
-                toast.error(`Cannot delete project: ${blockedBy.join(', ')}`)
-            }
-            // Clear the selection for blocked projects
-            setSelectedProjects(prev => {
-                const next = new Set(prev)
-                for (const id of Object.keys(blocked)) {
-                    next.delete(id)
-                }
-                return next
-            })
-            setConfirmDeleteIds(null)
-            return
-        }
-        
         setConfirmDeleteIds(idsArray)
-    }, [deletionStatus, setSelectedProjects])
+    }, [setSelectedProjects])
 
     const executeDelete = useCallback(async (ids: string[]) => {
         try {
@@ -298,8 +245,6 @@ export function useProjects(): UseProjectsReturn {
         isAllSelected,
         confirmDeleteIds,
         showConfirmDialog,
-        deletionStatus,
-        fetchDeletionStatus,
         searchNameTerm,
         setSearchNameTerm,
         searchTagTerm,

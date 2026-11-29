@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/utils/formatters";
-import { Header } from "./useBudgetHeaders";
+import { Header } from "./types";
 
 interface BudgetAddDialogProps {
     isOpen: boolean;

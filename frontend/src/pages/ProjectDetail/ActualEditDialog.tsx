@@ -8,7 +8,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { formatNumber, parseTags } from "@/utils/formatters";
+import { formatNumber } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/dateFormatters";
 import { useState, useEffect } from "react";
 import { userApi } from "@/services/api";

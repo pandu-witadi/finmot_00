@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from "@/components/ui/table";
 import { transactionApi, actualApi, api, userApi } from "@/services/api";
-import { Transaction } from "./useTransactions";
+import { Transaction } from "./types";
 import { TransactionForm } from "./types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { formatNumber, parseTags } from "@/utils/formatters";
@@ -421,15 +421,15 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                                     onChange={() => {}}
                                 />
                             </TableHead>
-                            <TableHead className="w-[35%] px-2 text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">Name</TableHead>
-                            <TableHead className="w-[18%] px-2 text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">Tags</TableHead>
+                            <TableHead className="w-[25%] px-2 text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">Name</TableHead>
+                            <TableHead className="w-[13%] px-2 text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">Tags</TableHead>
                             <TableHead className="w-[12%] px-2 text-center border-b border-gray-200 bg-cyan-50 hover:bg-muted">stat</TableHead>
-                            <TableHead className="text-right w-[9%] border-b border-gray-200 bg-cyan-50 hover:bg-muted">Amount</TableHead>
+                            <TableHead className="text-right w-[14%] border-b border-gray-200 bg-cyan-50 hover:bg-muted">Amount</TableHead>
                             <TableHead className="w-[6%] text-right border-b border-gray-200 bg-cyan-50 hover:bg-muted">exDate</TableHead>
-                            <TableHead className="w-[9%] text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">asgTo</TableHead>
-                            <TableHead className="text-left w-[28%] border-l-2 border-border bg-cyan-50 hover:bg-muted">actName</TableHead>
-                            <TableHead className="text-right w-[10%] bg-cyan-50 hover:bg-muted">actAmount</TableHead>
-                            <TableHead className="text-left w-[11%] bg-cyan-50 hover:bg-muted">actDate</TableHead>
+                            <TableHead className="w-[14%] text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">asgTo</TableHead>
+                            <TableHead className="text-left w-[23%] border-l-2 border-border bg-cyan-50 hover:bg-muted">actName</TableHead>
+                            <TableHead className="text-right w-[18%] bg-cyan-50 hover:bg-muted">actAmount</TableHead>
+                            <TableHead className="text-left w-[9%] bg-cyan-50 hover:bg-muted">actDate</TableHead>
                         </TableRow>
                     </TableHeader>
                     <SortableContext items={filteredTransactions.map((t) => t.id)} strategy={verticalListSortingStrategy}>
@@ -477,7 +477,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                             onChange={() => {}}
                         />
                     </TableCell>
-                    <TableCell className="w-[15%] px-2 text-left border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[25%] px-2 text-left border-b border-gray-200 hover:bg-muted">
                         <div className="flex items-center gap-2">
                             <span
                                 className="cursor-pointer hover:underline font-medium"
@@ -493,7 +493,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                             </span>
                         </div>
                     </TableCell>
-                    <TableCell className="w-[5%] px-2 text-left border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[13%] px-2 text-left border-b border-gray-200 hover:bg-muted">
                         {transaction.tags && transaction.tags.length > 0 ? (
                             <div className="flex flex-col gap-0.5">
                                 {transaction.tags.map((tag, idx) => (
@@ -506,32 +506,32 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                             <span className="text-sm text-muted-foreground">—</span>
                         )}
                     </TableCell>
-                    <TableCell className="w-[8%] px-2 text-center border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[7%] px-2 text-center border-b border-gray-200 hover:bg-muted">
                         <div className="flex items-center justify-center gap-1">
                             <TypeBadge type={transaction.type} />
                             <DoneBadge done={transaction.done} />
                         </div>
                     </TableCell>
-                    <TableCell className="w-[25%] text-right border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[14%] text-right border-b border-gray-200 hover:bg-muted">
                         <span className="text-xs">
                             {formatNumber(transaction.amount)}
                         </span>
                     </TableCell>
-                    <TableCell className="w-[5%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[6%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
                         <span className="text-xs">{formatDate(transaction.exDate)}</span>
                     </TableCell>
-                    <TableCell className="w-[10%] text-left border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[25%] text-left border-b border-gray-200 hover:bg-muted">
                         <span className="text-xs text-muted-foreground">
                             {getAssignedToName(transaction.assignedTo)}
                         </span>
                     </TableCell>
-                    <TableCell rowSpan={transactionActuals.length} className="w-[12%] text-left border-b border-gray-200 border-l-2 border-border hover:bg-muted">
+                    <TableCell rowSpan={transactionActuals.length} className="w-[28%] text-left border-b border-gray-200 border-l-2 border-border hover:bg-muted">
                         <span className="text-sm text-muted-foreground">—</span>
                     </TableCell>
-                    <TableCell className="w-[8%] text-right border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[18%] text-right border-b border-gray-200 hover:bg-muted">
                         <span className="text-sm text-muted-foreground">—</span>
                     </TableCell>
-                    <TableCell className="w-[1%] text-left border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[9%] text-left border-b border-gray-200 hover:bg-muted">
                         <span className="text-xs text-muted-foreground">-</span>
                     </TableCell>
                 </TransactionSortableRow>
@@ -553,7 +553,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                         onChange={() => {}}
                     />
                 </TableCell>
-                <TableCell rowSpan={transactionActuals.length} className="w-[15%] px-2 text-left border-b border-gray-200 hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-[25%] px-2 text-left border-b border-gray-200 hover:bg-muted">
                     <div className="flex items-center gap-2">
                         <span
                             className="cursor-pointer hover:underline font-medium"
@@ -569,7 +569,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                         </span>
                     </div>
                 </TableCell>
-                <TableCell rowSpan={transactionActuals.length} className="w-[5%] px-2 text-left border-b border-gray-200 hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-[13%] px-2 text-left border-b border-gray-200 hover:bg-muted">
                     {transaction.tags && transaction.tags.length > 0 ? (
                         <div className="flex flex-col gap-0.5">
                             {transaction.tags.map((tag, idx) => (
@@ -582,21 +582,21 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                         <span className="text-sm text-muted-foreground">—</span>
                     )}
                 </TableCell>
-                <TableCell rowSpan={transactionActuals.length} className="w-[8%] px-2 text-center border-b border-gray-200 hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-[12%] px-2 text-center border-b border-gray-200 hover:bg-muted">
                     <div className="flex items-center justify-center gap-1">
                         <TypeBadge type={transaction.type} />
                         <DoneBadge done={transaction.done} />
                     </div>
                 </TableCell>
-                <TableCell rowSpan={transactionActuals.length} className="w-[25%] text-right border-b border-gray-200 hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-[14%] text-right border-b border-gray-200 hover:bg-muted">
                     <span className="text-xs">
                         {formatNumber(transaction.amount)}
                     </span>
                 </TableCell>
-                <TableCell rowSpan={transactionActuals.length} className="w-[5%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-[6%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
                     <span className="text-xs">{formatDate(transaction.exDate)}</span>
                 </TableCell>
-                <TableCell rowSpan={transactionActuals.length} className="w-[10%] text-left border-b border-gray-200 hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-[14%] text-left border-b border-gray-200 hover:bg-muted">
                     <span className="text-xs text-muted-foreground">
                         {getAssignedToName(transaction.assignedTo)}
                     </span>
@@ -610,13 +610,13 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
             <TransactionSortableRow key={rowKey} id={transaction.id} disabled={!isDraggable}>
                 {index === 0 && sharedCells}
                 {/* Actual row cells - only rendered when actuals exist */}
-                <TableCell className={`w-[20%] text-left ${lastRowClass} border-l-2 border-border border-b border-gray-200 hover:bg-muted`}>
+                <TableCell className={`w-[23%] text-left ${lastRowClass} border-l-2 border-border border-b border-gray-200 hover:bg-muted`}>
                     <div className="flex flex-col gap-0.5">
-                        <span className="text-xs">{actual?.name}</span>
+                        <span className="text-sm">{actual?.name}</span>
                         {actual?.projectName && (
                             <Link
                                 to={`/projects/${actual?.projectId}?tab=actuals`}
-                                className="text-[10px] italic text-muted-foreground hover:underline"
+                                className="text-xs italic text-muted-foreground hover:underline"
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 {actual?.projectName}
@@ -624,12 +624,12 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                         )}
                     </div>
                 </TableCell>
-                <TableCell className={`w-[8%] text-right ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
+                <TableCell className={`w-[18%] text-right ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
                     <span className="text-xs text-muted-foreground">
                         {formatNumber(actual?.amount || 0)}
                     </span>
                 </TableCell>
-                <TableCell className={`w-[4%] text-left ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
+                <TableCell className={`w-[9%] text-left ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
                     <span className="text-xs text-muted-foreground">
                         {actual?.exDate ? formatDate(actual.exDate) : '-'}
                     </span>

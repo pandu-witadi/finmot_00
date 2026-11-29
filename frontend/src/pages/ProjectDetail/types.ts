@@ -30,6 +30,14 @@ export interface Actual {
     note?: string;
     amount: number;
     budget: string;
+    active: boolean;
+    project: string;
+    exDate: Date;
+    assignedTo: string;
+    updatedAt: Date;
+    updatedBy: string;
+    createdAt: string;
+    done: boolean;
     [key: string]: any;
 }
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { transactionApi, actualApi, userApi, api } from "@/services/api";
-import { Transaction } from "../ProjectDetail/useTransactions";
+import { Transaction } from "../ProjectDetail/types";
 import { formatNumber, getTypeLabel } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/dateFormatters";
 import { toast } from "react-hot-toast";
