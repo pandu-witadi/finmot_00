@@ -21,7 +21,7 @@ function actualToResponse(actual: ActualDoc | ActualResponse): ActualResponse {
         budget: (actual as any).budget.toString(),
         transaction: (actual as any).transaction ? (actual as any).transaction.toString() : null,
         exDate: (actual as any).exDate,
-        assignedTo: (actual as any).assignedTo ? (actual as any).assignedTo.toString() : "000000000000000000000000",
+        assignedTo: (actual as any).assignedTo ? (actual as any).assignedTo.toString() : null,
         updatedAt: (actual as any).updatedAt,
         updatedBy: (actual as any).updatedBy.toString(),
         createdAt: (actual as any).createdAt,
@@ -53,6 +53,7 @@ export interface RegisterActualRequest {
     actualAmount?: number;
     actualType?: 'income' | 'expense';
     actualTags?: string[];
+    assignedTo?: string | null;
 }
 
 export interface RegisterToTransactionRequest {
@@ -195,7 +196,7 @@ export async function createBudget(body: CreateBudgetRequest): Promise<BudgetRes
         header: headerId,
         arrActual: (body.arrActual ?? []).map((id: any) => new mongoose.Types.ObjectId(id)),
         updatedAt: new Date(),
-        updatedBy: new mongoose.Types.ObjectId(body.updatedBy || "000000000000000000000000"),
+        updatedBy: new mongoose.Types.ObjectId(body.updatedBy),
     });
     await budget.save();
     
@@ -286,7 +287,7 @@ export async function registerActual(body: RegisterActualRequest): Promise<Actua
         project: budget.project,
         budget: budget._id,
         transaction: null,
-        assignedTo: null,
+        assignedTo: body.assignedTo ? new mongoose.Types.ObjectId(body.assignedTo) : null,
         exDate: body.exDate || new Date(),
         updatedBy: new mongoose.Types.ObjectId(body.updatedBy),
     });
@@ -348,7 +349,7 @@ export async function registerToTransaction(body: RegisterToTransactionRequest):
             project: transaction.project.toString(),
             arrActual: transaction.arrActual.map(id => id.toString()),
             exDate: transaction.exDate,
-            assignedTo: transaction.assignedTo ? transaction.assignedTo.toString() : "000000000000000000000000",
+            assignedTo: transaction.assignedTo ? transaction.assignedTo.toString() : null,
             updatedBy: transaction.updatedBy.toString(),
             createdAt: transaction.createdAt,
         },

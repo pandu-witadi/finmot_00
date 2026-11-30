@@ -159,7 +159,7 @@ export async function createTransaction(body: CreateTransactionRequest): Promise
         assignedTo: body.assignedTo ? new mongoose.Types.ObjectId(body.assignedTo) : null,
         position: body.position ?? 0,
         updatedAt: new Date(),
-        updatedBy: new mongoose.Types.ObjectId(body.updatedBy || "000000000000000000000000"),
+        updatedBy: new mongoose.Types.ObjectId(body.updatedBy),
     });
     await transaction.save();
 

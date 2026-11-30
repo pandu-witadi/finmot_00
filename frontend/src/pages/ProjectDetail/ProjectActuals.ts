@@ -21,7 +21,6 @@ export interface ActualWithBudgetInfo {
     done: boolean;
     headerName: string;
     headerId: string;
-    headerOrder: number;
     budgetType: 'income' | 'expense';
     transaction?: {
         id: string;

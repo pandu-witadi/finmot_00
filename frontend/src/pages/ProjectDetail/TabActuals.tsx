@@ -56,7 +56,6 @@ interface TransactionInfo {
 // ActualWithBudgetInfo interface extends Actual with budget and header information
 // headerName: Name of the header associated with this actual's budget
 // headerId: ID of the header associated with this actual's budget
-// headerOrder: Position of the header in the project's header list
 // budgetType: Type of budget ('income' or 'expense')
 // transaction: Optional transaction information if this actual is linked to a transaction
 // assignedTo: User ID assigned to this actual
@@ -66,10 +65,9 @@ interface TransactionInfo {
 export interface ActualWithBudgetInfo extends Actual {
     headerName: string;
     headerId: string;
-    headerOrder: number;
     budgetType: 'income' | 'expense';
     transaction?: TransactionInfo;
-    assignedTo: string;
+    assignedTo: string | null;
     assignedToName: string;
     exDate: Date;
     tags: string[];
@@ -207,7 +205,7 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
                 const header = headersData.find(h => h.id === budget?.header);
 
                 // Find associated transaction if exists
-                const transaction = actual.transaction !== null && actual.transaction !== undefined && actual.transaction !== "000000000000000000000000"
+                const transaction = actual.transaction !== null
                     ? transactionsData.find(t => t.id === actual.transaction)
                     : undefined;
 
@@ -223,18 +221,19 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
                     ...actual,
                     headerName: header?.name || '',
                     headerId: header?.id || '',
-                    headerOrder: header ? headersData.findIndex(h => h.id === header.id) : 0,
                     budgetType: budget?.type || 'expense',
                     transaction: transactionInfo,
-                    assignedTo: actual.assignedTo || "000000000000000000000000",
-                    assignedToName: actual.assignedTo && actual.assignedTo !== "000000000000000000000000" ? allUsers.find(u => String(u.id) === String(actual.assignedTo))?.name || "Unknown" : "—"
+                    assignedTo: actual.assignedTo ?? null,
+                    assignedToName: actual.assignedTo !== null ? allUsers.find(u => String(u.id) === String(actual.assignedTo))?.name || "Unknown" : "—"
                 };
             });
 
-            // Sort actuals: first by headerOrder, then by budget order, then by createdAt
+            // Sort actuals: first by header position, then by budget order, then by createdAt
             const sortedActuals = actualsWithInfo.sort((a, b) => {
-                if (a.headerOrder !== b.headerOrder) {
-                    return a.headerOrder - b.headerOrder;
+                const headerIndexA = headersData.findIndex(h => h.id === a.headerId);
+                const headerIndexB = headersData.findIndex(h => h.id === b.headerId);
+                if (headerIndexA !== headerIndexB) {
+                    return headerIndexA - headerIndexB;
                 }
 
                 const budgetOrderA = headersData.find(h => h.id === a.headerId)?.arrBudget?.indexOf(a.budget) ?? 0;
@@ -533,6 +532,45 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
     };
 
     // =============================================================================
+    // TRANSACTION UNREGISTRATION
+    // =============================================================================
+
+    // Unregister selected actuals from their transactions
+    const handleUnregisterFromTransaction = async () => {
+        if (selectedActualIds.size === 0) {
+            toast.error("No actuals selected");
+            return;
+        }
+
+        const selectedActuals = Array.from(selectedActualIds).map(id =>
+            actuals.find(a => a.id === id)
+        ).filter(Boolean) as ActualWithBudgetInfo[];
+
+        const actualsWithTransaction = selectedActuals.filter(a => a.transaction !== undefined);
+
+        if (actualsWithTransaction.length === 0) {
+            toast.error("Selected actuals are not linked to any transaction");
+            return;
+        }
+
+        if (!window.confirm(`Unregister ${actualsWithTransaction.length} selected actual(s) from their transaction(s)?`)) {
+            return;
+        }
+
+        try {
+            await Promise.all(actualsWithTransaction.map(actual =>
+                actualApi.update(actual.id, { transaction: null })
+            ));
+            toast.success(`${actualsWithTransaction.length} actual(s) unregistered from transaction(s) successfully`);
+            setSelectedActualIds(new Set<string>());
+            await loadData();
+        } catch (error: any) {
+            const errorMessage = error?.response?.data?.error || "Failed to unregister actuals from transaction";
+            toast.error(errorMessage);
+        }
+    };
+
+    // =============================================================================
     // ACTUAL UPDATE OPERATIONS
     // =============================================================================
 
@@ -678,6 +716,12 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
                                             }
                                         }} disabled={selectedActualIds.size === 0}>
                                             Register to Transaction
+                                        </DropdownMenuItem>
+                                        {/* Unregister from Transaction menu item */}
+                                        <DropdownMenuItem onClick={() => {
+                                            handleUnregisterFromTransaction();
+                                        }} disabled={selectedActualIds.size === 0}>
+                                            Unregister from Transaction
                                         </DropdownMenuItem>
                                         {/* Clone to Transaction menu item */}
                                         <DropdownMenuItem onClick={() => {

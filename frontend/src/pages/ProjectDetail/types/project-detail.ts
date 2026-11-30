@@ -61,7 +61,7 @@ export interface EditActualForm {
     amount: number;
     exDate: Date;
     tags: string;
-    assignedTo: string;
+    assignedTo: string | null;
     updatedAt: Date;
     updatedBy: string;
 }
@@ -74,7 +74,7 @@ export interface EditTransactionForm {
     tags: string;
     active: boolean;
     exDate: Date;
-    assignedTo: string;
+    assignedTo: string | null;
     updatedAt: Date;
     updatedBy: string;
 }
@@ -164,7 +164,6 @@ export interface User {
 export interface ActualWithBudgetInfo extends Actual {
     headerName: string;
     headerId: string;
-    headerOrder: number;
     budgetType: 'income' | 'expense';
     assignedToName: string;
     exDate: Date;

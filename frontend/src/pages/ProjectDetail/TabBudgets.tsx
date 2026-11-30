@@ -814,7 +814,7 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
         return (
             <HeaderSortableItem key={header.id} id={header.id} isExpanded={expandedHeaders.has(header.id)}>
                 <Card className="transition-all">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardHeader className={`flex flex-row items-center justify-between space-y-0 ${expandedHeaders.has(header.id) ? 'pb-2' : 'hidden'}`}>
                         <div
                             className={`cursor-move space-y-1 ${!expandedHeaders.has(header.id) ? 'cursor-grab' : 'cursor-not-allowed'}`}
                         >
@@ -928,6 +928,7 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
                                 size="icon"
                                 onClick={(e) => { e.stopPropagation(); handleDeleteHeader(header.id); }}
                                 title="Delete header"
+                                className="text-destructive hover:text-destructive"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trash-2">
                                     <path d="M3 6h18" />
@@ -940,7 +941,31 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
                     </CardHeader>
                     <CardContent className={!expandedHeaders.has(header.id) ? 'p-0' : ''}>
                         {!expandedHeaders.has(header.id) ? (
-                            <div className="py-1"></div>
+                            <div className="h-10 flex items-center px-3 gap-2">
+                                <button
+                                    type="button"
+                                    className="text-muted-foreground hover:text-foreground pointer-events-auto"
+                                    onPointerDown={(e) => {
+                                        e.stopPropagation();
+                                    }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        const newExpanded = new Set(expandedHeaders);
+                                        if (newExpanded.has(header.id)) {
+                                            newExpanded.delete(header.id);
+                                        } else {
+                                            newExpanded.add(header.id);
+                                        }
+                                        setExpandedHeaders(newExpanded);
+                                    }}
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-chevron-down">
+                                        <path d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </button>
+                                <span className="font-semibold text-base">{header.name}</span>
+                                <span className="text-xs text-gray-500">{formatNumber(headerTotal)}</span>
+                            </div>
                         ) : (
                             <BudgetTable header={header} associatedBudgets={associatedBudgets} />
                         )}

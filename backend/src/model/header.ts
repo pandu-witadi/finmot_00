@@ -7,7 +7,6 @@ export interface HeaderDoc extends Document {
     type: 'income' | 'expense';
     project: Schema.Types.ObjectId;
     arrBudget: Schema.Types.ObjectId[];
-    order: number;
     updatedBy: Schema.Types.ObjectId;
     createdAt: Date;
 }
@@ -39,10 +38,6 @@ const headerSchema = new Schema<HeaderDoc>({
     arrBudget: {
         type: [Schema.Types.ObjectId],
         default: []
-    },
-    order: {
-        type: Number,
-        default: 0
     },
     updatedBy: {
         type: Schema.Types.ObjectId,

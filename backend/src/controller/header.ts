@@ -10,7 +10,6 @@ export interface HeaderResponse {
     type: 'income' | 'expense';
     project: string;
     arrBudget: string[];
-    order: number;
     updatedBy: string;
     createdAt: Date;
 }
@@ -22,7 +21,6 @@ export interface CreateHeaderRequest {
     type: 'income' | 'expense';
     project: string;
     arrBudget?: string[];
-    order?: number;
     updatedBy?: string;
 }
 
@@ -33,7 +31,6 @@ export interface UpdateHeaderRequest {
     type?: 'income' | 'expense';
     project?: string;
     arrBudget?: string[];
-    order?: number;
     updatedBy?: string;
 }
 
@@ -46,7 +43,7 @@ export interface HeaderFilter {
 }
 
 export interface HeaderSort {
-    field?: 'name' | 'amount' | 'createdAt' | 'order';
+    field?: 'name' | 'amount' | 'createdAt';
     order?: 'asc' | 'desc';
 }
 
@@ -66,7 +63,6 @@ function headerToResponse(header: any): HeaderResponse {
         type: header.type,
         project: header.project.toString(),
         arrBudget: header.arrBudget.map((id: any) => id.toString()),
-        order: header.order ?? 0,
         updatedBy: header.updatedBy.toString(),
         createdAt: header.createdAt,
     };
@@ -127,7 +123,7 @@ export async function getAllHeaders(query?: GetHeadersQuery): Promise<HeaderResp
         }
     } else {
         // Fallback to sorting by order field
-        const sortField = sort?.field || 'order';
+        const sortField = sort?.field || 'createdAt';
         const sortOrder = sort?.order === 'asc' ? 1 : (sort?.order === 'desc' ? -1 : 1);
         headers.sort((a: any, b: any) => {
             if (sortOrder === 1) {
@@ -150,15 +146,6 @@ export async function getAllHeaders(query?: GetHeadersQuery): Promise<HeaderResp
 }
 
 export async function createHeader(body: CreateHeaderRequest): Promise<HeaderResponse> {
-    let order = body.order ?? 0;
-    
-    if (body.order === undefined) {
-        const lastHeader = await Header.findOne({ project: body.project as any })
-            .sort({ order: -1 })
-            .lean();
-        order = lastHeader ? lastHeader.order + 1 : 0;
-    }
-    
     const header = new Header({
         name: body.name.trim(),
         tags: body.tags ?? [],
@@ -166,8 +153,7 @@ export async function createHeader(body: CreateHeaderRequest): Promise<HeaderRes
         type: body.type,
         project: body.project,
         arrBudget: body.arrBudget ?? [],
-        order: order,
-        updatedBy: body.updatedBy || "000000000000000000000000",
+        updatedBy: body.updatedBy,
     });
     await header.save();
     
@@ -204,10 +190,6 @@ export async function updateHeader(id: string, body: UpdateHeaderRequest): Promi
 
     if (body.arrBudget !== undefined) {
         updateFields.arrBudget = body.arrBudget;
-    }
-
-    if (body.order !== undefined) {
-        updateFields.order = body.order;
     }
 
     if (body.updatedBy !== undefined) {

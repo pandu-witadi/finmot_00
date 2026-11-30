@@ -16,7 +16,7 @@ export interface ActualResponse {
     budget: string;
     transaction: string | null;
     exDate: Date;
-    assignedTo: string;
+    assignedTo: string | null;
     updatedAt: Date;
     updatedBy: string;
     createdAt: Date;
@@ -87,7 +87,7 @@ function actualToResponse(actual: any): ActualResponse {
         budget: actual.budget.toString(),
         transaction: actual.transaction ? actual.transaction.toString() : null,
         exDate: actual.exDate,
-        assignedTo: actual.assignedTo ? actual.assignedTo.toString() : "000000000000000000000000",
+        assignedTo: actual.assignedTo ? actual.assignedTo.toString() : null,
         updatedAt: actual.updatedAt,
         updatedBy: actual.updatedBy.toString(),
         createdAt: actual.createdAt,
@@ -173,10 +173,10 @@ export async function createActual(body: CreateActualRequest): Promise<ActualRes
         project: new mongoose.Types.ObjectId(body.project),
         budget: new mongoose.Types.ObjectId(body.budget),
         transaction: transaction,
-        assignedTo: null,
+        assignedTo: body.assignedTo ? new mongoose.Types.ObjectId(body.assignedTo) : null,
         exDate: body.exDate,
         updatedAt: new Date(),
-        updatedBy: new mongoose.Types.ObjectId(body.updatedBy || "000000000000000000000000"),
+        updatedBy: new mongoose.Types.ObjectId(body.updatedBy),
     });
     await actual.save();
 
@@ -221,8 +221,10 @@ export async function updateActual(id: string, body: UpdateActualRequest): Promi
         updateFields.budget = new mongoose.Types.ObjectId(body.budget);
     }
 
-    if (body.transaction !== undefined && body.transaction !== '') {
+    if (body.transaction !== undefined && body.transaction !== '' && body.transaction !== null) {
         updateFields.transaction = new mongoose.Types.ObjectId(body.transaction);
+    } else {
+        updateFields.transaction = null;
     }
 
     if (body.exDate !== undefined) {
@@ -230,7 +232,7 @@ export async function updateActual(id: string, body: UpdateActualRequest): Promi
     }
 
     if (body.assignedTo !== undefined) {
-        updateFields.assignedTo = new mongoose.Types.ObjectId(body.assignedTo);
+        updateFields.assignedTo = body.assignedTo === null ? null : new mongoose.Types.ObjectId(body.assignedTo);
     }
 
     if (body.updatedBy !== undefined) {
@@ -253,6 +255,13 @@ export async function updateActual(id: string, body: UpdateActualRequest): Promi
 
     if (!actual) {
         return null;
+    }
+
+    // Remove actual ID from old transaction's arrActual if transaction is being unlinked
+    if (body.transaction === null && actual.transaction) {
+        await Transaction.findByIdAndUpdate(actual.transaction, {
+            $pull: { arrActual: id }
+        });
     }
 
     return actualToResponse(actual);
@@ -322,9 +331,7 @@ export async function deleteActual(id: string): Promise<{ success: boolean; erro
     }
 
     // Check if actual has a transaction connected
-    const hasTransaction = actual.transaction !== null && 
-                           actual.transaction !== undefined &&
-                           actual.transaction.toString() !== '000000000000000000000000';
+    const hasTransaction = actual.transaction !== null;
     if (hasTransaction) {
         return { success: false, error: 'Cannot delete actual: a transaction is connected to it' };
     }

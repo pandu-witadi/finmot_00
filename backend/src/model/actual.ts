@@ -11,7 +11,7 @@ export interface ActualDoc extends Document {
     budget: Schema.Types.ObjectId;
     transaction: Schema.Types.ObjectId | null;
     exDate: Date;
-    assignedTo: Schema.Types.ObjectId;
+    assignedTo: Schema.Types.ObjectId | null;
     updatedAt: Date;
     updatedBy: Schema.Types.ObjectId;
     createdAt: Date;

@@ -194,7 +194,7 @@ function TransactionDetail() {
     };
 
     const getUserById = (userId: string | null) => {
-        if (!userId || userId === "000000000000000000000000") return "—";
+        if (userId === null) return "—";
         const user = users.find(u => String(u.id) === String(userId));
         return user ? user.name : "Unknown";
     };
