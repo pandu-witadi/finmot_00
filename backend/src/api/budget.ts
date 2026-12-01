@@ -10,9 +10,7 @@ import {
     updateBudget,
     deleteBudget,
     registerActual,
-    registerToTransaction,
-    RegisterActualRequest,
-    RegisterToTransactionRequest
+    RegisterActualRequest
 } from '../controller/budget.js';
 import { createResourceRoute, createAuthMiddleware, injectUpdatedBy } from '../utils/api.js';
 
@@ -46,22 +44,6 @@ const budgetRoute = async (app: FastifyInstance): Promise<void> => {
             reply.code(201).send(actual);
         } catch (error: any) {
             const errorMessage = error?.message || 'Failed to register actual';
-            reply.code(500).send({ error: errorMessage });
-        }
-    });
-
-    app.post(`${basePath}/registerToTransaction`, async (request: FastifyRequest<{ Body: RegisterToTransactionRequest }>, reply: FastifyReply): Promise<void> => {
-        try {
-            const auth = createAuthMiddleware();
-            const authorized = await auth(request, reply);
-            if (!authorized) return;
-
-            const user = (request as any).user;
-            const body = injectUpdatedBy(request.body, user.id);
-            const result = await registerToTransaction(body);
-            reply.code(201).send(result);
-        } catch (error: any) {
-            const errorMessage = error?.message || 'Failed to register to transaction';
             reply.code(500).send({ error: errorMessage });
         }
     });

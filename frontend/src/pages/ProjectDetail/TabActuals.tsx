@@ -453,10 +453,7 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
 
         try {
             await Promise.all(Array.from(selectedActualIds).map(actualId =>
-                budgetApi.registerToTransaction({
-                    actualId: actualId,
-                    transactionId: selectedTransactionId,
-                })
+                actualApi.update(actualId, { transaction: selectedTransactionId })
             ));
             toast.success(`${selectedActualIds.size} actual(s) registered to transaction successfully`);
             setSelectedActualIds(new Set<string>());

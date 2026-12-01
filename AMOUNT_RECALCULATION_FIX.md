@@ -6,38 +6,46 @@ Fixed transaction.amount to be properly recalculated when connected actuals are 
 
 ## Operations That Affect transaction.amount
 
+All 5 cases update `transaction.amount` by writing to the database. **No calculation happens during read operations**—the amount is retrieved directly from the stored field.
+
 1. **Actual clone to transaction** (`cloneToTransaction` in actual.ts)
-   - Fixed: Now reloads transaction with populated actuals to get correct amount
-   - Added `.populate('arrActual')` when reloading after save
+   - Fixed: Recalculates `transaction.amount` after adding actual to arrActual
+   - Added: `calculateAmountFromActuals` call after `$push` to arrActual (lines 340-344)
+   - Note: Transaction created with initial amount, actual added to arrActual, then amount recalculated
 
 2. **Actual registered to transaction** (`registerToTransaction` in budget.ts)
-   - Fixed: Now recalculates `transaction.amount` after linking actual
-   - Added `calculateAmountFromActuals` helper function
+   - Fixed: Recalculates `transaction.amount` after linking actual
+   - Added `calculateAmountFromActuals` helper function (line 33)
+   - Added: Updates `transaction.amount` field with new calculated value (lines 338-342)
 
-3. **Actual or several actuals deleted** (`updateTransaction` in transaction.ts)
-   - Already correct: Recalculates `amount` when `arrActual` is modified
-   - No changes needed
+3. **Actual unregistered from transaction** (`updateActual` in actual.ts)
+   - Fixed: Recalculates `transaction.amount` when actual is unlinked
+   - Added: Removes actual from `transaction.arrActual`, then recalculates and updates `transaction.amount` (lines 268-283)
+   - Note: Triggered when `body.transaction === null` in updateActual
 
-4. **Actual amount change** (`updateActual` in actual.ts)
-   - Fixed: Now recalculates `transaction.amount` when actual's amount changes
-   - Added `calculateAmountFromActuals` helper function
+4. **Actual amount edited, connected transaction recomputed** (`updateActual` in actual.ts)
+   - Fixed: Recalculates `transaction.amount` when actual's amount changes (lines 285-295)
+   - Note: Only recalculates if the actual has an amount change AND is linked to a transaction
+
+5. **Update transaction arrActual** (`updateTransaction` in transaction.ts)
+   - Fixed: Recalculates `transaction.amount` when arrActual array changes (lines 231-234, ~256-257)
+   - Note: Happens when updating transaction with new arrActual list
 
 ## Files Modified
 
 ### backend/src/controller/budget.ts
 - Added `calculateAmountFromActuals` helper function (line ~33)
-- Modified `registerToTransaction` to recalculate transaction.amount after linking actual (lines ~340-342)
+- Modified `registerToTransaction` to recalculate transaction.amount after linking actual (lines ~338-342)
 
 ### backend/src/controller/actual.ts
+- Added `calculateAmountFromActuals` helper function (line ~7)
+- Modified `updateActual` to recalculate transaction.amount when actual.amount changes (lines ~285-295)
+- Modified `updateActual` to recalculate transaction.amount when actual is unlinked (lines ~268-283)
+- Modified `cloneToTransaction` to recalculate transaction.amount after adding actual to arrActual (lines ~340-344)
+
+### backend/src/controller/transaction.ts
 - Added `calculateAmountFromActuals` helper function (line ~6)
-- Modified `updateActual` to recalculate transaction.amount when actual.amount changes (lines ~269-279)
-- Modified `cloneToTransaction` to reload transaction with `.populate('arrActual')` (lines ~330-334)
-
-### frontend/src/pages/ProjectDetail/TabTransactions.tsx
-- Fixed `<p>` inside `<p>` hydration error in Delete dialog by using `asChild={true}` on DialogDescription
-
-### frontend/src/pages/ProjectDetail/TabBudgets.tsx
-- Fixed `<p>` inside `<p>` hydration error in Delete dialog by using `asChild={true}` on DialogDescription
+- Modified `updateTransaction` to recalculate transaction.amount when arrActual changes (lines ~231-234, ~256-257)
 
 ## Key Implementation Details
 
@@ -55,6 +63,14 @@ The `amount` field remains in the schema as an optimization:
 - Stores pre-calculated sum of connected actuals
 - Avoids joins/lookups on every read
 - Must be updated whenever actuals are added, removed, or modified
+
+### Read Operations (no calculation)
+When loading transactions:
+- `getTransactionById`: Retrieves `amount` directly from stored field (line ~90)
+- `getAllTransactions`: Retrieves `amount` directly from stored field (line ~90)
+- `transactionToResponse`: Returns stored `amount` value (line ~90)
+
+The `transactionToResponse` function does NOT recalculate amount—it reads the stored value.
 
 ## Hydration Error Fix
 
@@ -74,5 +90,6 @@ cd backend; npm run build
 
 - `amount` is calculated from `arrActual` array (linked actual document IDs)
 - `amountPaid` is a separate user-manual field (not affected by these changes)
-- The `transactionToResponse` function also calculates `amount` from actuals for read operations (already correct)
-- Existing transactions in database may have `amountPaid: 0` if the field was added after they were created
+- No calculation occurs during read operations—amount is retrieved from stored field
+- Actuals cannot be deleted if connected to a transaction
+- All write operations that modify the `arrActual` array or `actual.amount` trigger recalculation

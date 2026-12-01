@@ -194,7 +194,8 @@ export async function createTransaction(body: CreateTransactionRequest): Promise
 }
 
 export async function updateTransaction(id: string, body: UpdateTransactionRequest): Promise<TransactionResponse | null> {
-    // Step 1: Get the current transaction to know which actuals were previously linked
+    // Step 5: Update transaction - recalculate transaction.amount when arrActual changes
+    // Get current transaction to track which actuals were previously linked
     const currentTransaction = await Transaction.findById(id);
     const prevActualIds = currentTransaction?.arrActual.map((id: any) => new mongoose.Types.ObjectId(id)) || [];
 
@@ -228,7 +229,7 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
         updateFields.arrActual = newActualIds;
     }
 
-    // If arrActual changed, recalculate amount from connected actuals
+    // Step 5a: Recalculate transaction.amount when arrActual array changes
     if (body.arrActual !== undefined) {
         updateFields.amount = await calculateAmountFromActuals(newActualIds);
     }
@@ -253,7 +254,7 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
         updateFields.done = body.done;
     }
 
-    // Recalculate amount from connected actuals
+    // Step 5b: Recalculate transaction.amount from all connected actuals (final calculation)
     updateFields.amount = await calculateAmountFromActuals(newActualIds);
 
     // Check if done field is being updated
@@ -271,6 +272,7 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
     }
 
     // Step 2: Remove transaction reference from actuals that are no longer linked
+    // (happens after amount recalculation in Step 5)
     const idsToRemove = prevActualIds.filter((id: any) => !newActualIds.includes(id));
     if (idsToRemove.length > 0) {
         await Actual.updateMany(
@@ -280,6 +282,7 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
     }
 
     // Step 3: Add transaction reference to new actuals that are now linked
+    // (happens after amount recalculation in Step 5)
     if (newActualIds.length > 0) {
         await Actual.updateMany(
             { _id: { $in: newActualIds } },

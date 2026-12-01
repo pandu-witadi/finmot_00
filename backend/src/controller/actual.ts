@@ -265,15 +265,29 @@ export async function updateActual(id: string, body: UpdateActualRequest): Promi
         return null;
     }
 
-    // Remove actual ID from old transaction's arrActual if transaction is being unlinked
+    // Step 3: Unregister actual from transaction - recalculate transaction.amount
+    // Triggered when body.transaction === null (unlinking actual from transaction)
     if (body.transaction === null && actual.transaction) {
+        // Remove actual from transaction's arrActual array
         await Transaction.findByIdAndUpdate(actual.transaction, {
             $pull: { arrActual: id }
         });
+        
+        // Recalculate transaction.amount from remaining actuals
+        const transaction = await Transaction.findById(actual.transaction);
+        if (transaction && transaction.arrActual && transaction.arrActual.length > 0) {
+            const actualIds = transaction.arrActual.map((a: any) => new mongoose.Types.ObjectId(a));
+            const newAmount = await calculateAmountFromActuals(actualIds);
+            await Transaction.findByIdAndUpdate(actual.transaction, {
+                $set: { amount: newAmount }
+            });
+        }
     }
 
-    // Recalculate transaction amount if actual amount changed and actual is linked to a transaction
+    // Step 4: Edit actual.amount - recalculate connected transaction.amount
+    // Triggered when body.amount is set and actual is linked to a transaction
     if (body.amount !== undefined && actual.transaction) {
+        // Recalculate transaction.amount from all connected actuals
         const transaction = await Transaction.findById(actual.transaction);
         if (transaction && transaction.arrActual && transaction.arrActual.length > 0) {
             const actualIds = transaction.arrActual.map((a: any) => new mongoose.Types.ObjectId(a));
@@ -299,7 +313,8 @@ export async function cloneToTransaction(body: CloneToTransactionRequest): Promi
         throw new Error('Actual not found');
     }
 
-    // Create a new transaction with amount from actual
+    // Step 1: Clone actual to transaction - calculate transaction.amount from actual
+    // Creates new transaction and adds actual to arrActual, then calculates amount
     const transaction = new Transaction({
         name: body.transactionName.trim() || actual.name,
         tags: [...actual.tags],
@@ -327,7 +342,13 @@ export async function cloneToTransaction(body: CloneToTransactionRequest): Promi
         $push: { arrActual: actual._id as any }
     });
 
-    // Reload transaction with populated actuals to get correct amount
+    // Recalculate transaction.amount from actuals in arrActual
+    const newAmount = await calculateAmountFromActuals([actual._id as any]);
+    await Transaction.findByIdAndUpdate(transaction._id as any, {
+        $set: { amount: newAmount }
+    });
+
+    // Reload transaction with populated actuals
     const savedTransaction = await Transaction.findById(transaction._id).populate('arrActual');
     if (!savedTransaction) {
         throw new Error('Transaction not found after save');

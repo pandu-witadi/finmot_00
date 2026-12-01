@@ -2,11 +2,8 @@ import { Budget } from '../model/budget.js';
 import { Header } from '../model/header.js';
 import { Project } from '../model/project.js';
 import { Actual, ActualDoc } from '../model/actual.js';
-import { Transaction } from '../model/transaction.js';
 import { ActualResponse } from '../controller/actual.js';
 import mongoose from 'mongoose';
-
-
 
 function actualToResponse(actual: ActualDoc | ActualResponse): ActualResponse {
     const result: ActualResponse = {
@@ -28,11 +25,6 @@ function actualToResponse(actual: ActualDoc | ActualResponse): ActualResponse {
         done: (actual as any).done ?? false,
     };
     return result;
-}
-
-async function calculateAmountFromActuals(actualIds: mongoose.Types.ObjectId[]): Promise<number> {
-    const actuals = await Actual.find({ _id: { $in: actualIds } });
-    return actuals.reduce((sum: number, actual: any) => sum + (actual.amount || 0), 0);
 }
 
 export interface BudgetResponse {
@@ -60,12 +52,6 @@ export interface RegisterActualRequest {
     actualType?: 'income' | 'expense';
     actualTags?: string[];
     assignedTo?: string | null;
-}
-
-export interface RegisterToTransactionRequest {
-    actualId: string;
-    transactionId: string;
-    updatedBy: string;
 }
 
 export interface CreateBudgetRequest {
@@ -310,68 +296,6 @@ export async function registerActual(body: RegisterActualRequest): Promise<Actua
     });
 
     return actualToResponse(actual);
-}
-
-export async function registerToTransaction(body: RegisterToTransactionRequest): Promise<{actual: ActualResponse, transaction: any}> {
-    const actual = await Actual.findById(body.actualId);
-    if (!actual) {
-        throw new Error('Actual not found');
-    }
-
-    // Find the existing transaction
-    const transaction = await Transaction.findById(body.transactionId);
-    if (!transaction) {
-        throw new Error('Transaction not found');
-    }
-
-    // Link actual to transaction
-    actual.transaction = body.transactionId as any;
-    await actual.save();
-
-    // Add actual ID to transaction's arrActual if not already present
-    if (!transaction.arrActual.includes(actual._id as any)) {
-        await Transaction.findByIdAndUpdate(body.transactionId, {
-            $push: { arrActual: actual._id as any }
-        });
-    }
-
-    // Recalculate amount from connected actuals
-    const newAmount = await calculateAmountFromActuals(transaction.arrActual.map((id: any) => new mongoose.Types.ObjectId(id)));
-    await Transaction.findByIdAndUpdate(body.transactionId, {
-        $set: { amount: newAmount }
-    });
-
-    // Add transaction to project's arrTransaction if not already present
-    const project = await Project.findById(actual.project as any);
-    if (project && !project.arrTransaction.includes(body.transactionId as any)) {
-        await Project.findByIdAndUpdate(actual.project as any, {
-            $push: { arrTransaction: body.transactionId as any }
-        });
-    }
-
-    // Fetch updated transaction with new amount
-    const updatedTransaction = await Transaction.findById(body.transactionId);
-    if (!updatedTransaction) {
-        throw new Error('Transaction not found after update');
-    }
-
-    return {
-        actual: actualToResponse(actual),
-        transaction: {
-            id: updatedTransaction._id.toString(),
-            name: updatedTransaction.name,
-            tags: updatedTransaction.tags,
-            active: updatedTransaction.active,
-            type: updatedTransaction.type,
-            amount: updatedTransaction.amount,
-            project: updatedTransaction.project.toString(),
-            arrActual: updatedTransaction.arrActual.map(id => id.toString()),
-            exDate: updatedTransaction.exDate,
-            assignedTo: updatedTransaction.assignedTo ? updatedTransaction.assignedTo.toString() : null,
-            updatedBy: updatedTransaction.updatedBy.toString(),
-            createdAt: updatedTransaction.createdAt,
-        },
-    };
 }
 
 export async function deleteBudget(id: string): Promise<boolean> {
