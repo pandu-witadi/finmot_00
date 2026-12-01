@@ -25,8 +25,14 @@ function actualToResponse(actual: ActualDoc | ActualResponse): ActualResponse {
         updatedAt: (actual as any).updatedAt,
         updatedBy: (actual as any).updatedBy.toString(),
         createdAt: (actual as any).createdAt,
+        done: (actual as any).done ?? false,
     };
     return result;
+}
+
+async function calculateAmountFromActuals(actualIds: mongoose.Types.ObjectId[]): Promise<number> {
+    const actuals = await Actual.find({ _id: { $in: actualIds } });
+    return actuals.reduce((sum: number, actual: any) => sum + (actual.amount || 0), 0);
 }
 
 export interface BudgetResponse {
@@ -329,6 +335,12 @@ export async function registerToTransaction(body: RegisterToTransactionRequest):
         });
     }
 
+    // Recalculate amount from connected actuals
+    const newAmount = await calculateAmountFromActuals(transaction.arrActual.map((id: any) => new mongoose.Types.ObjectId(id)));
+    await Transaction.findByIdAndUpdate(body.transactionId, {
+        $set: { amount: newAmount }
+    });
+
     // Add transaction to project's arrTransaction if not already present
     const project = await Project.findById(actual.project as any);
     if (project && !project.arrTransaction.includes(body.transactionId as any)) {
@@ -337,21 +349,27 @@ export async function registerToTransaction(body: RegisterToTransactionRequest):
         });
     }
 
+    // Fetch updated transaction with new amount
+    const updatedTransaction = await Transaction.findById(body.transactionId);
+    if (!updatedTransaction) {
+        throw new Error('Transaction not found after update');
+    }
+
     return {
         actual: actualToResponse(actual),
         transaction: {
-            id: transaction._id.toString(),
-            name: transaction.name,
-            tags: transaction.tags,
-            active: transaction.active,
-            type: transaction.type,
-            amount: transaction.amount,
-            project: transaction.project.toString(),
-            arrActual: transaction.arrActual.map(id => id.toString()),
-            exDate: transaction.exDate,
-            assignedTo: transaction.assignedTo ? transaction.assignedTo.toString() : null,
-            updatedBy: transaction.updatedBy.toString(),
-            createdAt: transaction.createdAt,
+            id: updatedTransaction._id.toString(),
+            name: updatedTransaction.name,
+            tags: updatedTransaction.tags,
+            active: updatedTransaction.active,
+            type: updatedTransaction.type,
+            amount: updatedTransaction.amount,
+            project: updatedTransaction.project.toString(),
+            arrActual: updatedTransaction.arrActual.map(id => id.toString()),
+            exDate: updatedTransaction.exDate,
+            assignedTo: updatedTransaction.assignedTo ? updatedTransaction.assignedTo.toString() : null,
+            updatedBy: updatedTransaction.updatedBy.toString(),
+            createdAt: updatedTransaction.createdAt,
         },
     };
 }

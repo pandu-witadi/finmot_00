@@ -1312,22 +1312,24 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Delete Budgets</DialogTitle>
-                        <DialogDescription>
-                            {budgetsWithActuals.length > 0 && (
-                                <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                                    <div className="text-sm text-yellow-800 font-medium">
-                                        Cannot delete {budgetsWithActuals.length} budget(s) with actuals
+                        <DialogDescription asChild={true}>
+                            <div>
+                                {budgetsWithActuals.length > 0 && (
+                                    <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                                        <div className="text-sm text-yellow-800 font-medium">
+                                            Cannot delete {budgetsWithActuals.length} budget(s) with actuals
+                                        </div>
+                                        <div className="text-xs text-yellow-700 mt-1">
+                                            Only {deletableCount} budget(s) without actuals will be deleted
+                                        </div>
                                     </div>
-                                    <div className="text-xs text-yellow-700 mt-1">
-                                        Only {deletableCount} budget(s) without actuals will be deleted
-                                    </div>
-                                </div>
-                            )}
-                            {deletableCount > 0 ? (
-                                <p>Are you sure you want to delete {deletableCount} budget{deletableCount !== 1 ? 's' : ''}?</p>
-                            ) : (
-                                <p>No budgets can be deleted. All selected budgets have actuals.</p>
-                            )}
+                                )}
+                                {deletableCount > 0 ? (
+                                    <p>Are you sure you want to delete {deletableCount} budget{deletableCount !== 1 ? 's' : ''}?</p>
+                                ) : (
+                                    <p>No budgets can be deleted. All selected budgets have actuals.</p>
+                                )}
+                            </div>
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

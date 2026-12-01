@@ -8,6 +8,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { headerApi, budgetApi, actualApi, userApi, api, transactionApi } from "@/services/api";
+import { useAuthStore } from "@/context/authStore";
 import { toast } from "react-hot-toast";
 import { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -482,9 +483,11 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
         }
 
         try {
+            const user = useAuthStore.getState().user;
             await actualApi.cloneToTransaction({
                 actualId: actualId,
                 transactionName: cloneTransactionName,
+                updatedBy: user?.id,
             });
 
             toast.success("Actual cloned to transaction successfully");
@@ -514,10 +517,12 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
         }
 
         try {
+            const user = useAuthStore.getState().user;
             await Promise.all(Array.from(selectedActualIds).map(actualId =>
                 actualApi.cloneToTransaction({
                     actualId: actualId,
                     transactionName: cloneTransactionName,
+                    updatedBy: user?.id,
                 })
             ));
             toast.success(`${selectedActualIds.size} actual(s) cloned to transaction(s) successfully`);

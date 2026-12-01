@@ -106,7 +106,7 @@ function TransactionDetail() {
             const allProjects = Array.isArray(projectsRes.data) ? projectsRes.data : [];
             const projectsMap = new Map(allProjects.map((p: any) => [String(p.id), p.name]));
             
-            setActuals(allActuals.map(a => ({
+            const actualsData = allActuals.map(a => ({
                 id: a.id || a._id || '',
                 name: a.name || '',
                 project: a.project || '',
@@ -114,7 +114,9 @@ function TransactionDetail() {
                 projectName: projectsMap.get(String(a.project)) || 'Unknown',
                 type: a.type || 'expense',
                 amount: a.amount || 0
-            })));
+            }));
+            
+            setActuals(actualsData);
         } catch (error: any) {
             console.error("Failed to load actuals:", error);
             setActuals([]);
@@ -152,6 +154,7 @@ function TransactionDetail() {
                 name: editForm.name.trim(),
                 type: editForm.type,
                 amount: editForm.amount,
+                amountPaid: editForm.amountPaid,
                 tags: editForm.tags || [],
                 done: editForm.done,
                 exDate: editForm.exDate,
@@ -267,13 +270,20 @@ function TransactionDetail() {
                                         }`}>
                                             {getTypeLabel(transaction.type)}
                                         </span>
-                                        <span className={`text-sm font-medium ${
-                                            transaction.type === 'income' 
-                                                ? 'text-green-600' 
-                                                : 'text-red-600'
-                                        }`}>
-                                            {formatNumber(transaction.amount)}
-                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <div className="flex items-start justify-between">
+                                    <div className="space-y-1">
+                                        <Label className="text-sm font-medium text-muted-foreground">Amount (calculated from actuals)</Label>
+                                        <div className="text-lg font-semibold">{formatNumber(transaction.amount)}</div>
+                                    </div>
+                                </div>
+                                
+                                <div className="flex items-start justify-between">
+                                    <div className="space-y-1">
+                                        <Label className="text-sm font-medium text-muted-foreground">Amount Paid</Label>
+                                        <div className="text-lg font-semibold">{formatNumber(transaction.amountPaid || 0)}</div>
                                     </div>
                                 </div>
                                 
@@ -441,14 +451,21 @@ function TransactionDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Amount *</Label>
+                                    <Label>Amount (calculated from actuals)</Label>
+                                    <div className="text-sm text-muted-foreground mb-1">{formatNumber(editForm.amount || 0)}</div>
+                                </div>
+                                
+                                <div>
+                                    <Label>Amount Paid *</Label>
                                     <Input
-                                        type="number"
-                                        value={editForm.amount || ''}
-                                        onChange={(e) => setEditForm({ ...editForm, amount: parseFloat(e.target.value) || 0 })}
+                                        type="text"
+                                        value={formatNumber(editForm.amountPaid || 0)}
+                                        onChange={(e) => {
+                                            const rawValue = e.target.value.replace(/\./g, '');
+                                            setEditForm({ ...editForm, amountPaid: parseFloat(rawValue) || 0 });
+                                        }}
                                         className="mt-1"
-                                        min="0"
-                                        step="0.01"
+                                        placeholder="0"
                                     />
                                 </div>
                                 

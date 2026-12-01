@@ -7,6 +7,7 @@ export interface TransactionDoc extends Document {
     note: string;
     type: 'income' | 'expense';
     amount: number;
+    amountPaid: number;
     project: Schema.Types.ObjectId;
     arrActual: Schema.Types.ObjectId[];
     exDate: Date;
@@ -15,6 +16,7 @@ export interface TransactionDoc extends Document {
     updatedAt: Date;
     updatedBy: Schema.Types.ObjectId;
     createdAt: Date;
+    done?: boolean;
 }
 
 const transactionSchema = new Schema<TransactionDoc>({
@@ -27,9 +29,9 @@ const transactionSchema = new Schema<TransactionDoc>({
         type: [String],
         default: []
     },
-    done: {
+    active: {
         type: Boolean,
-        default: false
+        default: true
     },
     note: {
         type: String,
@@ -57,7 +59,7 @@ const transactionSchema = new Schema<TransactionDoc>({
         required: true
     },
     arrActual: {
-        type: [Schema.Types.ObjectId],
+        type: [{ type: Schema.Types.ObjectId, ref: 'Actual' }],
         default: []
     },
     exDate: {
@@ -72,6 +74,10 @@ const transactionSchema = new Schema<TransactionDoc>({
     position: {
         type: Number,
         default: 0
+    },
+    done: {
+        type: Boolean,
+        default: false
     },
     updatedAt: {
         type: Date,

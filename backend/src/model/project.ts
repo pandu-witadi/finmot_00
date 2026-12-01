@@ -14,6 +14,21 @@ export interface ProjectDoc extends Document {
     arrBudget: Schema.Types.ObjectId[];
     arrActual: Schema.Types.ObjectId[];
     arrTransaction: Schema.Types.ObjectId[];
+    arrPicture?: string[];
+    finance?: {
+        budget: {
+            income: number;
+            expense: number;
+        };
+        actual: {
+            income: number;
+            expense: number;
+        };
+        transaction: {
+            income: number;
+            expense: number;
+        };
+    };
     updatedBy: Schema.Types.ObjectId;
     createdAt: Date;
 }
@@ -93,7 +108,7 @@ const projectSchema = new Schema<ProjectDoc>({
         type: [Schema.Types.ObjectId],
         default: []
     },
-     arrPicture: {
+    arrPicture: {
         type: [String],
         default: []
     },

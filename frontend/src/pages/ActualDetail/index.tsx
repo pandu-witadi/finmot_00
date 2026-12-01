@@ -342,12 +342,14 @@ function ActualDetail() {
                                 <div>
                                     <Label>Amount *</Label>
                                     <Input
-                                        type="number"
-                                        value={editForm.amount || ''}
-                                        onChange={(e) => setEditForm({ ...editForm, amount: parseFloat(e.target.value) || 0 })}
+                                        type="text"
+                                        value={formatNumber(editForm.amount || 0)}
+                                        onChange={(e) => {
+                                            const rawValue = e.target.value.replace(/\./g, '');
+                                            setEditForm({ ...editForm, amount: parseFloat(rawValue) || 0 });
+                                        }}
                                         className="mt-1"
-                                        min="0"
-                                        step="0.01"
+                                        placeholder="0"
                                     />
                                 </div>
                                 

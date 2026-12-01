@@ -4,6 +4,12 @@ import { Project } from '../model/project.js';
 import { Transaction } from '../model/transaction.js';
 import mongoose from 'mongoose';
 
+async function calculateAmountFromActuals(actualIds: mongoose.Types.ObjectId[]): Promise<number> {
+    if (actualIds.length === 0) return 0;
+    const actuals = await Actual.find({ _id: { $in: actualIds } });
+    return actuals.reduce((sum, a) => sum + a.amount, 0);
+}
+
 export interface ActualResponse {
     id: string;
     name: string;
@@ -34,6 +40,7 @@ export interface CreateActualRequest {
     budget: string;
     transaction?: string;
     exDate: Date;
+    assignedTo?: string;
     updatedBy?: string;
 }
 
@@ -58,6 +65,7 @@ export interface ActualFilter {
     active?: boolean;
     type?: 'income' | 'expense';
     budget?: string;
+    transaction?: string;
     tags?: string[];
     search?: string;
 }
@@ -264,6 +272,18 @@ export async function updateActual(id: string, body: UpdateActualRequest): Promi
         });
     }
 
+    // Recalculate transaction amount if actual amount changed and actual is linked to a transaction
+    if (body.amount !== undefined && actual.transaction) {
+        const transaction = await Transaction.findById(actual.transaction);
+        if (transaction && transaction.arrActual && transaction.arrActual.length > 0) {
+            const actualIds = transaction.arrActual.map((a: any) => new mongoose.Types.ObjectId(a));
+            const newAmount = await calculateAmountFromActuals(actualIds);
+            await Transaction.findByIdAndUpdate(actual.transaction, {
+                $set: { amount: newAmount }
+            });
+        }
+    }
+
     return actualToResponse(actual);
 }
 
@@ -279,12 +299,13 @@ export async function cloneToTransaction(body: CloneToTransactionRequest): Promi
         throw new Error('Actual not found');
     }
 
-    // Create a new transaction
+    // Create a new transaction with amount from actual
     const transaction = new Transaction({
         name: body.transactionName.trim() || actual.name,
         tags: [...actual.tags],
         type: actual.type,
-        amount: actual.amount,
+        amount: actual.amount || 0,
+        amountPaid: actual.amount || 0,
         project: actual.project,
         exDate: actual.exDate || new Date(),
         assignedTo: actual.assignedTo || undefined,
@@ -306,20 +327,27 @@ export async function cloneToTransaction(body: CloneToTransactionRequest): Promi
         $push: { arrActual: actual._id as any }
     });
 
+    // Reload transaction with populated actuals to get correct amount
+    const savedTransaction = await Transaction.findById(transaction._id).populate('arrActual');
+    if (!savedTransaction) {
+        throw new Error('Transaction not found after save');
+    }
+
     return {
         actual: actualToResponse(actual),
         transaction: {
-            id: transaction._id.toString(),
-            name: transaction.name,
-            tags: transaction.tags,
-            type: transaction.type,
-            amount: transaction.amount,
-            project: transaction.project.toString(),
-            arrActual: [actual._id.toString()],
-            exDate: transaction.exDate,
-            assignedTo: transaction.assignedTo ? transaction.assignedTo.toString() : null,
-            updatedBy: transaction.updatedBy.toString(),
-            createdAt: transaction.createdAt,
+            id: savedTransaction._id.toString(),
+            name: savedTransaction.name,
+            tags: savedTransaction.tags,
+            type: savedTransaction.type,
+            amount: savedTransaction.amount,
+            amountPaid: savedTransaction.amountPaid,
+            project: savedTransaction.project.toString(),
+            arrActual: savedTransaction.arrActual.map((a: any) => a._id.toString()),
+            exDate: savedTransaction.exDate,
+            assignedTo: savedTransaction.assignedTo ? savedTransaction.assignedTo.toString() : null,
+            updatedBy: savedTransaction.updatedBy.toString(),
+            createdAt: savedTransaction.createdAt,
         },
     };
 }

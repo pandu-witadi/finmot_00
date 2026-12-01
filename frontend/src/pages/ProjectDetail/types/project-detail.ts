@@ -62,6 +62,7 @@ export interface EditActualForm {
     exDate: Date;
     tags: string;
     assignedTo: string | null;
+    transaction?: string | null;
     updatedAt: Date;
     updatedBy: string;
 }
@@ -71,6 +72,7 @@ export interface EditTransactionForm {
     name: string;
     type: 'income' | 'expense';
     amount: number;
+    amountPaid: number;
     tags: string;
     active: boolean;
     exDate: Date;
@@ -83,6 +85,7 @@ export interface TransactionForm {
     name: string;
     type: 'income' | 'expense';
     amount: number;
+    amountPaid?: number;
     tags: string;
     active: boolean;
 }
@@ -140,6 +143,7 @@ export interface Transaction {
     name: string;
     type: 'income' | 'expense';
     amount: number;
+    amountPaid: number;
     tags: string[];
     project: string;
     active: boolean;

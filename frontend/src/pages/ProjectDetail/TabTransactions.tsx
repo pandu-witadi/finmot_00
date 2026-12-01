@@ -74,6 +74,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
         name: '',
         type: 'expense' as 'income' | 'expense',
         amount: 0,
+        amountPaid: 0,
         tags: '',
         active: true,
     });
@@ -207,6 +208,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
             ]);
 
             const transactionsData = Array.isArray(transactionsRes.data) ? transactionsRes.data : [];
+            
 
             // Load users for assignedTo name lookup
             // const allUsersData = Array.isArray(usersRes.data) ? usersRes.data : [];
@@ -331,6 +333,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                 name: transactionForm.name.trim(),
                 type: transactionForm.type,
                 amount: transactionForm.amount,
+                amountPaid: transactionForm.amountPaid,
                 tags: parseTags(transactionForm.tags),
                 project: projectId,
                 active: transactionForm.active,
@@ -343,7 +346,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
             toast.error(errorMessage);
         }
         setIsAddDialogOpen(false);
-        setTransactionForm({ name: '', type: 'expense', amount: 0, tags: '', active: true });
+        setTransactionForm({ name: '', type: 'expense', amount: 0, amountPaid: 0, tags: '', active: true });
     };
 
     const openEditTransaction = (transaction: Transaction) => {
@@ -443,11 +446,16 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium mb-1">Amount *</label>
+                            <label className="block text-sm font-medium mb-1">Amount (calculated from actuals)</label>
+                            <div className="text-sm text-muted-foreground mb-1">{formatNumber(transactionForm.amount)}</div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Amount Paid *</label>
                             <input
                                 type="number"
-                                value={transactionForm.amount || ''}
-                                onChange={(e) => setTransactionForm({ ...transactionForm, amount: parseFloat(e.target.value) || 0 })}
+                                value={transactionForm.amountPaid || ''}
+                                onChange={(e) => setTransactionForm({ ...transactionForm, amountPaid: parseFloat(e.target.value) || 0 })}
                                 placeholder="0.00"
                                 className="w-full px-3 py-2 border border-input bg-background rounded-md"
                                 min="0"
@@ -506,12 +514,14 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Delete Transactions</DialogTitle>
-                        <DialogDescription>
-                            {deletableCount > 0 ? (
-                                <p>Are you sure you want to delete {deletableCount} transaction{deletableCount !== 1 ? 's' : ''}? Connected actuals will be detached.</p>
-                            ) : (
-                                <p>No transactions selected for deletion.</p>
-                            )}
+                        <DialogDescription asChild={true}>
+                            <div>
+                                {deletableCount > 0 ? (
+                                    <p>Are you sure you want to delete {deletableCount} transaction{deletableCount !== 1 ? 's' : ''}? Connected actuals will be detached.</p>
+                                ) : (
+                                    <p>No transactions selected for deletion.</p>
+                                )}
+                            </div>
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -654,9 +664,10 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                         </div>
                     </TableCell>
                     <TableCell className="w-[14%] text-right border-b border-gray-200 hover:bg-muted">
-                        <span className="text-xs">
-                            {formatNumber(transaction.amount)}
-                        </span>
+                        <div className="flex flex-col items-end gap-0.5">
+                            <span className="text-xs">{formatNumber(transaction.amount)}</span>
+                            <span className="text-[10px] italic text-muted-foreground">{formatNumber(transaction.amountPaid)}</span>
+                        </div>
                     </TableCell>
                     <TableCell className="w-[6%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
                         <span className="text-xs">{formatDate(transaction.exDate)}</span>
@@ -730,10 +741,11 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                     </div>
                 </TableCell>
                 <TableCell rowSpan={transactionActuals.length} className="w-[14%] text-right border-b border-gray-200 hover:bg-muted">
-                    <span className="text-xs">
-                        {formatNumber(transaction.amount)}
-                    </span>
-                </TableCell>
+                        <div className="flex flex-col items-end gap-0.5">
+                            <span className="text-xs">{formatNumber(transaction.amount)}</span>
+                            <span className="text-[10px] italic text-muted-foreground">{formatNumber(transaction.amountPaid)}</span>
+                        </div>
+                    </TableCell>
                 <TableCell rowSpan={transactionActuals.length} className="w-[6%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
                     <span className="text-xs">{formatDate(transaction.exDate)}</span>
                 </TableCell>

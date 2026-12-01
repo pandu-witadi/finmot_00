@@ -15,6 +15,7 @@ export interface ActualDoc extends Document {
     updatedAt: Date;
     updatedBy: Schema.Types.ObjectId;
     createdAt: Date;
+    done?: boolean;
 }
 
 const actualSchema = new Schema<ActualDoc>({

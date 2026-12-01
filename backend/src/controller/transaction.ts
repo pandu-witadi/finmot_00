@@ -3,6 +3,12 @@ import { Actual } from '../model/actual.js';
 import { Project } from '../model/project.js';
 import mongoose from 'mongoose';
 
+async function calculateAmountFromActuals(actualIds: mongoose.Types.ObjectId[]): Promise<number> {
+    if (actualIds.length === 0) return 0;
+    const actuals = await Actual.find({ _id: { $in: actualIds } });
+    return actuals.reduce((sum, a) => sum + a.amount, 0);
+}
+
 export interface TransactionResponse {
     id: string;
     name: string;
@@ -10,6 +16,7 @@ export interface TransactionResponse {
     active: boolean;
     type: 'income' | 'expense';
     amount: number;
+    amountPaid: number;
     project: string;
     arrActual: string[];
     exDate: Date;
@@ -27,6 +34,7 @@ export interface CreateTransactionRequest {
     active?: boolean;
     type: 'income' | 'expense';
     amount: number;
+    amountPaid?: number;
     project: string;
     arrActual?: string[];
     exDate: Date;
@@ -41,6 +49,7 @@ export interface UpdateTransactionRequest {
     note?: string;
     type?: 'income' | 'expense';
     amount?: number;
+    amountPaid?: number;
     project?: string;
     arrActual?: string[];
     exDate?: Date;
@@ -71,6 +80,7 @@ export interface GetTransactionsQuery {
 }
 
 function transactionToResponse(transaction: any): TransactionResponse {
+    const actuals = Array.isArray(transaction.arrActual) ? transaction.arrActual : [];
     return {
         id: transaction._id.toString(),
         name: transaction.name,
@@ -78,8 +88,9 @@ function transactionToResponse(transaction: any): TransactionResponse {
         active: transaction.active,
         type: transaction.type,
         amount: transaction.amount,
+        amountPaid: transaction.amountPaid || 0,
         project: transaction.project.toString(),
-        arrActual: transaction.arrActual.map((id: any) => id.toString()),
+        arrActual: actuals.map((actual: any) => actual._id.toString()),
         exDate: transaction.exDate,
         assignedTo: transaction.assignedTo ? transaction.assignedTo.toString() : null,
         position: transaction.position ?? 0,
@@ -91,7 +102,7 @@ function transactionToResponse(transaction: any): TransactionResponse {
 }
 
 export async function getTransactionById(id: string): Promise<TransactionResponse | null> {
-    const transaction = await Transaction.findById(id);
+    const transaction = await Transaction.findById(id).populate('arrActual');
     if (!transaction) {
         return null;
     }
@@ -132,6 +143,7 @@ export async function getAllTransactions(query?: GetTransactionsQuery): Promise<
     const sortOrder = sort?.order === 'asc' ? 1 : -1;
 
     const transactionsQuery = Transaction.find(mongoQuery)
+        .populate('arrActual')
         .sort({ [sortField]: sortOrder, createdAt: 1 });
 
     if (offset !== undefined && offset > 0) {
@@ -147,12 +159,18 @@ export async function getAllTransactions(query?: GetTransactionsQuery): Promise<
 }
 
 export async function createTransaction(body: CreateTransactionRequest): Promise<TransactionResponse> {
+    // Calculate amount as sum of all connected actual amounts
+    const amount = body.arrActual && body.arrActual.length > 0 
+        ? body.arrActual.reduce((sum: number) => sum, 0)
+        : 0;
+
     const transaction = new Transaction({
         name: body.name.trim(),
         tags: body.tags ?? [],
         active: body.active ?? true,
         type: body.type,
-        amount: body.amount,
+        amount: amount,
+        amountPaid: body.amountPaid ?? 0,
         project: new mongoose.Types.ObjectId(body.project),
         arrActual: (body.arrActual ?? []).map((id: any) => new mongoose.Types.ObjectId(id)),
         exDate: body.exDate,
@@ -165,9 +183,10 @@ export async function createTransaction(body: CreateTransactionRequest): Promise
 
     // Set transaction field on linked actuals
     if (transaction.arrActual && transaction.arrActual.length > 0) {
+        const actualIds = transaction.arrActual.map((id: any) => new mongoose.Types.ObjectId(id));
         await Actual.updateMany(
-            { _id: { $in: transaction.arrActual } },
-            { $set: { transaction: transaction._id } }
+            { _id: { $in: actualIds } },
+            { $set: { transaction: transaction.id } }
         );
     }
 
@@ -195,8 +214,8 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
         updateFields.type = body.type;
     }
 
-    if (body.amount !== undefined) {
-        updateFields.amount = body.amount;
+    if (body.amountPaid !== undefined) {
+        updateFields.amountPaid = body.amountPaid;
     }
 
     if (body.project !== undefined) {
@@ -207,6 +226,11 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
     if (body.arrActual !== undefined) {
         newActualIds = body.arrActual.map((id: any) => new mongoose.Types.ObjectId(id));
         updateFields.arrActual = newActualIds;
+    }
+
+    // If arrActual changed, recalculate amount from connected actuals
+    if (body.arrActual !== undefined) {
+        updateFields.amount = await calculateAmountFromActuals(newActualIds);
     }
 
     if (body.exDate !== undefined) {
@@ -228,6 +252,9 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
     if (body.done !== undefined) {
         updateFields.done = body.done;
     }
+
+    // Recalculate amount from connected actuals
+    updateFields.amount = await calculateAmountFromActuals(newActualIds);
 
     // Check if done field is being updated
     const isDoneUpdated = body.done !== undefined;
@@ -263,7 +290,7 @@ export async function updateTransaction(id: string, body: UpdateTransactionReque
     // If done field was updated, propagate to connected actuals
     if (isDoneUpdated && transaction.arrActual && transaction.arrActual.length > 0) {
         await Actual.updateMany(
-            { _id: { $in: transaction.arrActual } },
+            { _id: { $in: transaction.arrActual.map((a: any) => a.toString()) } },
             { $set: { done: newDoneValue } }
         );
     }
@@ -278,14 +305,15 @@ export async function deleteTransaction(id: string): Promise<{ success: boolean;
     }
 
     // Step 1: Set transaction field to null and done to false on all actuals referencing this transaction
+    const transactionId = transaction._id as any;
     await Actual.updateMany(
-        { transaction: transaction._id },
+        { transaction: transactionId },
         { $set: { transaction: null, done: false } }
     );
 
     // Step 2: Remove transaction ID from project's arrTransaction
     await Project.findByIdAndUpdate(transaction.project, {
-        $pull: { arrTransaction: transaction._id }
+        $pull: { arrTransaction: transaction.id }
     });
 
     // Step 3: Delete the transaction
