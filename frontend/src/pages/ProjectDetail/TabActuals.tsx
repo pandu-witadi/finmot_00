@@ -134,6 +134,7 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
 
     // Register to Transaction modal state
     const [isRegisterToTransactionModalOpen, setIsRegisterToTransactionModalOpen] = useState(false);
+    const [isUnregisterFromTransactionModalOpen, setIsUnregisterFromTransactionModalOpen] = useState(false);
     const [isCloneToTransactionModalOpen, setIsCloneToTransactionModalOpen] = useState(false);
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [allProjects, setAllProjects] = useState<{ id: string; name: string }[]>([]);
@@ -538,7 +539,7 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
     // =============================================================================
 
     // Unregister selected actuals from their transactions
-    const handleUnregisterFromTransaction = async () => {
+    const handleUnregisterFromTransaction = () => {
         if (selectedActualIds.size === 0) {
             toast.error("No actuals selected");
             return;
@@ -555,7 +556,18 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
             return;
         }
 
-        if (!window.confirm(`Unregister ${actualsWithTransaction.length} selected actual(s) from their transaction(s)?`)) {
+        setIsUnregisterFromTransactionModalOpen(true);
+    };
+
+    const handleConfirmUnregisterFromTransaction = async () => {
+        const selectedActuals = Array.from(selectedActualIds).map(id =>
+            actuals.find(a => a.id === id)
+        ).filter(Boolean) as ActualWithBudgetInfo[];
+
+        const actualsWithTransaction = selectedActuals.filter(a => a.transaction !== undefined);
+
+        if (actualsWithTransaction.length === 0) {
+            toast.error("Selected actuals are not linked to any transaction");
             return;
         }
 
@@ -565,6 +577,7 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
             ));
             toast.success(`${actualsWithTransaction.length} actual(s) unregistered from transaction(s) successfully`);
             setSelectedActualIds(new Set<string>());
+            setIsUnregisterFromTransactionModalOpen(false);
             await loadData();
         } catch (error: any) {
             const errorMessage = error?.response?.data?.error || "Failed to unregister actuals from transaction";
@@ -1082,6 +1095,41 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
                                     disabled={!cloneTransactionName.trim() || selectedActualIds.size === 0}
                                 >
                                     Clone
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+
+                    {/* Unregister from Transaction Modal */}
+                    <Dialog open={isUnregisterFromTransactionModalOpen} onOpenChange={setIsUnregisterFromTransactionModalOpen}>
+                        <DialogContent className="max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>Unregister from Transaction</DialogTitle>
+                            </DialogHeader>
+                            <div className="py-4 space-y-4">
+                                <div className="p-4 bg-muted rounded-lg">
+                                    <p className="text-sm text-muted-foreground">
+                                        This will remove the selected actual(s) from their current transaction(s).
+                                    </p>
+                                    <p className="text-sm font-medium mt-2">
+                                        {selectedActualIds.size} actual(s) will be unregistered.
+                                    </p>
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setIsUnregisterFromTransactionModalOpen(false);
+                                    }}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={handleConfirmUnregisterFromTransaction}
+                                    disabled={selectedActualIds.size === 0}
+                                >
+                                    Unregister
                                 </Button>
                             </DialogFooter>
                         </DialogContent>

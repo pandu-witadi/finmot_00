@@ -13,6 +13,7 @@ import { formatDate, formatDateTime } from "@/utils/dateFormatters";
 import { useState, useEffect } from "react";
 import { userApi } from "@/services/api";
 import { EditActualForm } from "./types";
+import { parseTags } from "@/utils/formatters";
 
 interface ActualEditDialogProps {
     isOpen: boolean;
@@ -117,12 +118,11 @@ export function ActualEditDialog({
                             
                             <div className="space-y-1">
                                 <Label className="text-xs text-muted-foreground">Tags</Label>
-                                {editActualForm.tags && editActualForm.tags.trim().length > 0 ? (
+                                {editActualForm.tags && (typeof editActualForm.tags === 'string' ? editActualForm.tags.trim().length > 0 : editActualForm.tags.length > 0) ? (
                                     <div className="flex flex-wrap gap-1">
-                                        {editActualForm.tags.split(',').map((tag, idx) => {
-                                            const trimmedTag = tag.trim();
-                                            return trimmedTag ? <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">{trimmedTag}</span> : null;
-                                        })}
+                                        {(typeof editActualForm.tags === 'string' ? editActualForm.tags.split(',').map(t => t.trim()).filter(t => t.length > 0) : editActualForm.tags).map((tag: string, idx) => (
+                                            <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">{tag}</span>
+                                        ))}
                                     </div>
                                 ) : (
                                     <span className="text-xs text-muted-foreground">No tags</span>
@@ -197,8 +197,8 @@ export function ActualEditDialog({
                                 <Label htmlFor="editActualTags">Tags (comma-separated)</Label>
                                 <Input
                                     id="editActualTags"
-                                    value={editActualForm.tags}
-                                    onChange={e => setEditActualForm(prev => ({ ...prev, tags: e.target.value }))}
+                                    value={editActualForm.tags?.join(', ') || ''}
+                                    onChange={e => setEditActualForm(prev => ({ ...prev, tags: e.target.value.split(/\s*,\s*/).map(t => t.trim()).filter(t => t !== '') }))}
                                     placeholder="tag1, tag2"
                                 />
                             </div>

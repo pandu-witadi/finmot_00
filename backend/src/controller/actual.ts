@@ -193,6 +193,22 @@ export async function createActual(body: CreateActualRequest): Promise<ActualRes
         $push: { arrActual: actual._id }
     });
 
+    // If transaction is provided, add to transaction's arrActual and recalculate amount
+    if (transaction) {
+        await Transaction.findByIdAndUpdate(transaction, {
+            $push: { arrActual: actual._id }
+        });
+        
+        const transactionDoc = await Transaction.findById(transaction);
+        if (transactionDoc && transactionDoc.arrActual && transactionDoc.arrActual.length > 0) {
+            const actualIds = transactionDoc.arrActual.map((a: any) => new mongoose.Types.ObjectId(a));
+            const newAmount = await calculateAmountFromActuals(actualIds);
+            await Transaction.findByIdAndUpdate(transaction, {
+                $set: { amount: newAmount }
+            });
+        }
+    }
+
     return actualToResponse(actual);
 }
 
@@ -265,29 +281,36 @@ export async function updateActual(id: string, body: UpdateActualRequest): Promi
         return null;
     }
 
-    // Step 3: Unregister actual from transaction - recalculate transaction.amount
-    // Triggered when body.transaction === null (unlinking actual from transaction)
-    if (body.transaction === null && actual.transaction) {
-        // Remove actual from transaction's arrActual array
+    // Step 2: Handle transaction linkage changes - recalculate transaction.amount
+    // Check if transaction field changed
+    const transactionChanged = body.transaction !== undefined && 
+        body.transaction !== '' && 
+        body.transaction !== null;
+    const wasLinked = actual.transaction !== null;
+
+    if (transactionChanged && body.transaction !== null) {
+        // Register actual to transaction - add to arrActual and recalculate amount
+        const newTransactionId = new mongoose.Types.ObjectId(body.transaction);
+        await Transaction.findByIdAndUpdate(newTransactionId, {
+            $push: { arrActual: id }
+        });
+        
+        // Recalculate transaction.amount from all connected actuals
+        const transaction = await Transaction.findById(newTransactionId);
+        if (transaction && transaction.arrActual && transaction.arrActual.length > 0) {
+            const actualIds = transaction.arrActual.map((a: any) => new mongoose.Types.ObjectId(a));
+            const newAmount = await calculateAmountFromActuals(actualIds);
+            await Transaction.findByIdAndUpdate(newTransactionId, {
+                $set: { amount: newAmount }
+            });
+        }
+    } else if (transactionChanged && body.transaction === null && wasLinked) {
+        // Unregister actual from transaction - remove from arrActual and recalculate amount
         await Transaction.findByIdAndUpdate(actual.transaction, {
             $pull: { arrActual: id }
         });
         
         // Recalculate transaction.amount from remaining actuals
-        const transaction = await Transaction.findById(actual.transaction);
-        if (transaction && transaction.arrActual && transaction.arrActual.length > 0) {
-            const actualIds = transaction.arrActual.map((a: any) => new mongoose.Types.ObjectId(a));
-            const newAmount = await calculateAmountFromActuals(actualIds);
-            await Transaction.findByIdAndUpdate(actual.transaction, {
-                $set: { amount: newAmount }
-            });
-        }
-    }
-
-    // Step 4: Edit actual.amount - recalculate connected transaction.amount
-    // Triggered when body.amount is set and actual is linked to a transaction
-    if (body.amount !== undefined && actual.transaction) {
-        // Recalculate transaction.amount from all connected actuals
         const transaction = await Transaction.findById(actual.transaction);
         if (transaction && transaction.arrActual && transaction.arrActual.length > 0) {
             const actualIds = transaction.arrActual.map((a: any) => new mongoose.Types.ObjectId(a));

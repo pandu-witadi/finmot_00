@@ -161,7 +161,7 @@ export async function getAllTransactions(query?: GetTransactionsQuery): Promise<
 export async function createTransaction(body: CreateTransactionRequest): Promise<TransactionResponse> {
     // Calculate amount as sum of all connected actual amounts
     const amount = body.arrActual && body.arrActual.length > 0 
-        ? body.arrActual.reduce((sum: number) => sum, 0)
+        ? await calculateAmountFromActuals(body.arrActual.map((id: any) => new mongoose.Types.ObjectId(id)))
         : 0;
 
     const transaction = new Transaction({

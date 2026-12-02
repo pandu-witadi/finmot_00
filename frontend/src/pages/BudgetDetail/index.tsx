@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import { budgetApi, actualApi, userApi, api } from "@/services/api";
+import { budgetApi, actualApi, userApi, headerApi, api } from "@/services/api";
 import { formatNumber, getTypeLabel } from "@/utils/formatters";
 import { formatDateTime } from "@/utils/dateFormatters";
 import { toast } from "react-hot-toast";
@@ -22,7 +22,7 @@ export function BudgetDetail() {
     const [selectedActuals, setSelectedActuals] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(true);
     const [editMode, setEditMode] = useState(false);
-    const [editForm, setEditForm] = useState<Partial<any>>({});
+    const [editForm, setEditForm] = useState<Partial<any>>({ tags: '' });
 
     const toggleSelectAll = () => {
         if (selectedActuals.size === actuals.length && actuals.length > 0) {
@@ -67,14 +67,16 @@ export function BudgetDetail() {
                 api.get('/project')
             ]);
             const data = budgetRes.data;
-            setBudget(data);
+            // Normalize tags for both budget and editForm
+            const tagsValue = Array.isArray(data.tags) ? data.tags.join(', ') : (data.tags || '');
+            setBudget({ ...data, tags: tagsValue });
             setHeader(headerRes?.data || null);
             const projectsMap = new Map(projectsRes.data.map((p: any) => [String(p.id), p.name]));
             setActuals(actualsRes.data?.map((a: any) => ({
                 ...a,
                 projectName: projectsMap.get(String(a.project)) || 'Unknown'
             })) || []);
-            setEditForm(data);
+            setEditForm({ ...data, tags: tagsValue });
             setLoading(false);
         } catch (error: any) {
             const errorMessage = error?.response?.data?.error || "Failed to load budget";
@@ -103,19 +105,27 @@ export function BudgetDetail() {
 
         setLoading(true);
         try {
+            // Convert tags from string to array if needed
+            const tagsArray = typeof editForm.tags === 'string' 
+                ? editForm.tags.split(/\s*,\s*/).map(t => t.trim()).filter(t => t !== '')
+                : editForm.tags;
+            
             const updateData = {
                 name: editForm.name.trim(),
                 note: editForm.note,
                 type: editForm.type,
                 amount: editForm.amount,
-                tags: editForm.tags || [],
+                tags: tagsArray,
                 done: editForm.done,
             };
             
             const res = await budgetApi.update(id, updateData);
             toast.success("Budget updated successfully");
-            setBudget(res.data);
-            setEditForm(res.data);
+            const responseData = res.data;
+            // Normalize tags: if it's an array, join to string; if string, keep as is
+            const tagsValue = Array.isArray(responseData.tags) ? responseData.tags.join(', ') : (responseData.tags || '');
+            setBudget({ ...responseData, tags: tagsValue });
+            setEditForm({ ...responseData, tags: tagsValue });
             setEditMode(false);
             setLoading(false);
         } catch (error: any) {
@@ -218,7 +228,7 @@ export function BudgetDetail() {
                                     <div className="space-y-1">
                                         <Label className="text-xs text-muted-foreground">Tags</Label>
                                         <div className="flex flex-wrap gap-1">
-                                            {budget.tags.map((tag: string, idx: number) => (
+                                            {((typeof budget.tags === 'string' ? budget.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t !== '') : budget.tags) as string[]).map((tag: string, idx: number) => (
                                                 <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">
                                                     {tag}
                                                 </span>
@@ -272,7 +282,7 @@ export function BudgetDetail() {
                                                                 </Link>
                                                             </td>
                                                             <td className="px-3 py-2 text-center">
-                                                                <TypeBadge type={actual.type} size="sm" />
+                                                                <TypeBadge type={actual.type} />
                                                             </td>
                                                             <td className="px-3 py-2 text-right font-medium">
                                                                 {formatNumber(actual.amount)}
@@ -387,11 +397,8 @@ export function BudgetDetail() {
                                 <div>
                                     <Label>Tags</Label>
                                     <Input
-                                        value={editForm.tags?.join(', ') || ''}
-                                        onChange={(e) => setEditForm({ 
-                                            ...editForm, 
-                                            tags: e.target.value.split(/\s*,\s*/).map(t => t.trim()).filter(t => t !== '') 
-                                        })}
+                                        value={typeof editForm.tags === 'string' ? editForm.tags : (Array.isArray(editForm.tags) ? editForm.tags.join(', ') : '')}
+                                        onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })}
                                         className="mt-1"
                                         placeholder="tag1, tag2"
                                     />

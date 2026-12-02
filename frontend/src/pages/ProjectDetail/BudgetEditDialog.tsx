@@ -1,25 +1,18 @@
-import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { useState, useEffect } from "react";
+import { userApi } from "@/services/api";
+import { formatNumber, getTypeLabel } from "@/utils/formatters";
+import { formatDateTime } from "@/utils/dateFormatters";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { formatNumber, getTypeLabel } from "@/utils/formatters";
-import { formatDateTime } from "@/utils/dateFormatters";
-import { useState, useEffect } from "react";
-import { userApi } from "@/services/api";
-import { EditBudgetForm } from "./types";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
 interface BudgetEditDialogProps {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    editBudgetForm: EditBudgetForm;
-    setEditBudgetForm: React.Dispatch<React.SetStateAction<EditBudgetForm>>;
+    editBudgetForm: any;
+    setEditBudgetForm: React.Dispatch<React.SetStateAction<any>>;
     onEditBudget: () => void;
     onDeleteBudget?: () => void;
     hasActuals: boolean;
@@ -35,11 +28,12 @@ export function BudgetEditDialog({
     hasActuals,
 }: BudgetEditDialogProps) {
     const [users, setUsers] = useState<{id: string, name: string}[]>([]);
-    const [viewMode, setViewMode] = useState(true);
+    const [isEditing, setIsEditing] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
             loadUsers();
+            setIsEditing(false);
         }
     }, [isOpen]);
 
@@ -55,55 +49,42 @@ export function BudgetEditDialog({
     };
 
     const handleSave = () => {
-        setViewMode(true);
+        setIsEditing(false);
         onEditBudget();
     };
 
     const handleCancel = () => {
-        setViewMode(true);
+        setIsEditing(false);
         onOpenChange(false);
+    };
+
+    const handleChange = (field: string, value: any) => {
+        setEditBudgetForm((prev: any) => ({ ...prev, [field]: value }));
     };
 
     if (!isOpen) return null;
 
     return (
-        <Dialog open={isOpen} onOpenChange={(open) => {
-            if (!open && !viewMode) {
-                handleCancel();
-            } else if (!open && viewMode) {
-                onOpenChange(false);
-            }
-        }}>
-            <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>
-                        {viewMode ? "Budget Details" : "Edit Budget"}
-                    </DialogTitle>
-                </DialogHeader>
+        <div className="space-y-4">
+            <Card>
+                <CardHeader>
+                    <h2 className="text-xl font-bold">
+                        {isEditing ? "Edit Budget" : "Budget Details"}
+                    </h2>
+                </CardHeader>
                 
-                <div className="py-4">
-                    {viewMode ? (
+                <CardContent className="space-y-6">
+                    {!isEditing ? (
                         <div className="space-y-4">
-                            {viewMode ? (
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        {editBudgetForm.done ? (
-                                            <span className="text-xs px-2 py-0.5 rounded bg-green-100 text-green-700 font-medium">Done: true</span>
-                                        ) : (
-                                            <span className="text-xs px-2 py-0.5 rounded bg-red-100 text-red-700 font-medium">Done: false</span>
-                                        )}
-                                    </div>
-                                </div>
-                            ) : (
+                            <div className="flex items-center gap-2">
                                 <div className="flex items-center gap-2">
-                                    <Switch
-                                        id="editBudgetDone"
-                                        checked={editBudgetForm.done}
-                                        onCheckedChange={(checked) => setEditBudgetForm(prev => ({ ...prev, done: checked }))}
-                                        className={editBudgetForm.done ? "bg-green-600 data-[state=checked]:bg-green-600" : ""}
-                                    />
+                                    {editBudgetForm.done ? (
+                                        <span className="text-xs px-2 py-0.5 rounded bg-green-100 text-green-700 font-medium">Done: true</span>
+                                    ) : (
+                                        <span className="text-xs px-2 py-0.5 rounded bg-red-100 text-red-700 font-medium">Done: false</span>
+                                    )}
                                 </div>
-                            )}
+                            </div>
                             
                             <div className="space-y-1">
                                 <Label className="text-sm font-medium text-muted-foreground">Name</Label>
@@ -136,17 +117,13 @@ export function BudgetEditDialog({
                             
                             <div className="space-y-1">
                                 <Label className="text-xs text-muted-foreground">Tags</Label>
-                                {editBudgetForm.tags && editBudgetForm.tags.trim().length > 0 ? (
+                                {editBudgetForm.tags && (typeof editBudgetForm.tags === 'string' ? editBudgetForm.tags.trim().length > 0 : editBudgetForm.tags.length > 0) ? (
                                     <div className="flex flex-wrap gap-1">
-                                        {editBudgetForm.tags
-                                            .split(',')
-                                            .map(t => t.trim())
-                                            .filter(t => t.length > 0)
-                                            .map((tag, idx) => (
-                                                <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">
-                                                    {tag}
-                                                </span>
-                                            ))}
+                                        {((typeof editBudgetForm.tags === 'string' ? editBudgetForm.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t.length > 0) : editBudgetForm.tags) as string[]).map((tag: string, idx: number) => (
+                                            <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">
+                                                {tag}
+                                            </span>
+                                        ))}
                                     </div>
                                 ) : (
                                     <span className="text-xs text-muted-foreground">No tags</span>
@@ -175,102 +152,115 @@ export function BudgetEditDialog({
                                     </div>
                                 )}
                             </div>
+
+                            <div className="pt-4 border-t flex gap-2">
+                                <Button variant="outline" onClick={() => setIsEditing(true)}>
+                                    Edit
+                                </Button>
+                            </div>
                         </div>
                     ) : (
-                        <div className="grid gap-4">
+                        <div className="space-y-4">
                             <div className="flex items-center gap-2">
-                                <Label htmlFor="editBudgetDone" className="text-xs font-medium">Done</Label>
+                                <Label htmlFor="editDone" className="whitespace-nowrap">Done</Label>
                                 <Switch
-                                    id="editBudgetDone"
+                                    id="editDone"
                                     checked={editBudgetForm.done}
-                                    onCheckedChange={(checked) => setEditBudgetForm(prev => ({ ...prev, done: checked }))}
-                                    className={editBudgetForm.done ? "bg-green-600 data-[state=checked]:bg-green-600" : ""}
+                                    onCheckedChange={(checked) => handleChange('done', checked)}
+                                    className="data-[state=checked]:bg-green-600 data-[state=unchecked]:bg-red-500"
                                 />
+                                <span className={`text-sm font-medium ${editBudgetForm.done ? 'text-green-700' : 'text-red-600'}`}>
+                                    {editBudgetForm.done ? 'Yes' : 'No'}
+                                </span>
                             </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="editBudgetName">Name</Label>
+                            
+                            <div>
+                                <Label>Name</Label>
                                 <Input
-                                    id="editBudgetName"
                                     value={editBudgetForm.name}
-                                    onChange={e => setEditBudgetForm(prev => ({ ...prev, name: e.target.value }))}
+                                    onChange={(e) => handleChange('name', e.target.value)}
+                                    className="mt-1"
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="editBudgetType">Type</Label>
-                                    <select
-                                        id="editBudgetType"
-                                        value={editBudgetForm.type}
-                                        onChange={e => setEditBudgetForm(prev => ({ ...prev, type: e.target.value as 'income' | 'expense' }))}
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2"
+                            
+                            <div>
+                                <Label>Type</Label>
+                                <div className="flex gap-2 mt-1">
+                                    <Button
+                                        type="button"
+                                        onClick={() => handleChange('type', 'income')}
+                                        className={`flex-1 py-2 ${
+                                            editBudgetForm.type === 'income'
+                                                ? 'bg-green-200 border-green-300 text-green-800 hover:bg-green-300'
+                                                : 'bg-transparent border-gray-300 text-gray-600 hover:bg-gray-50'
+                                        }`}
                                     >
-                                        <option value="income">Income</option>
-                                        <option value="expense">Expense</option>
-                                    </select>
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="editBudgetAmount">Amount</Label>
-                                    <Input
-                                        id="editBudgetAmount"
-                                        type="text"
-                                        value={formatNumber(editBudgetForm.amount)}
-                                        onChange={e => {
-                                            const rawValue = e.target.value.replace(/\./g, '');
-                                            setEditBudgetForm(prev => ({ ...prev, amount: parseFloat(rawValue) || 0 }));
-                                        }}
-                                    />
+                                        Income
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        onClick={() => handleChange('type', 'expense')}
+                                        className={`flex-1 py-2 ${
+                                            editBudgetForm.type === 'expense'
+                                                ? 'bg-red-200 border-red-300 text-red-800 hover:bg-red-300'
+                                                : 'bg-transparent border-gray-300 text-gray-600 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        Expense
+                                    </Button>
                                 </div>
                             </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="editBudgetTags">Tags (comma-separated)</Label>
+                            
+                            <div>
+                                <Label>Amount</Label>
                                 <Input
-                                    id="editBudgetTags"
-                                    value={editBudgetForm.tags}
-                                    onChange={e => setEditBudgetForm(prev => ({ ...prev, tags: e.target.value }))}
+                                    type="text"
+                                    value={formatNumber(editBudgetForm.amount)}
+                                    onChange={(e) => {
+                                        const rawValue = e.target.value.replace(/\./g, '');
+                                        handleChange('amount', parseFloat(rawValue) || 0);
+                                    }}
+                                    className="mt-1"
+                                />
+                            </div>
+                            
+                            <div>
+                                <Label>Tags</Label>
+                                <Input
+                                    value={editBudgetForm.tags?.join(', ') || ''}
+                                    onChange={(e) => handleChange('tags', e.target.value.split(/\s*,\s*/).map(t => t.trim()).filter(t => t !== ''))}
+                                    className="mt-1"
                                     placeholder="tag1, tag2"
                                 />
                             </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="editBudgetNote">Note</Label>
+                            
+                            <div>
+                                <Label>Note</Label>
                                 <textarea
-                                    id="editBudgetNote"
                                     value={editBudgetForm.note}
-                                    onChange={e => setEditBudgetForm(prev => ({ ...prev, note: e.target.value }))}
+                                    onChange={(e) => handleChange('note', e.target.value)}
                                     className="flex h-20 w-full rounded-md border border-input bg-background px-3 py-2 resize-none"
                                     placeholder="Enter note"
                                 />
                             </div>
-                        </div>
-                    )}
-                </div>
-                
-                <DialogFooter className="flex justify-between">
-                    {viewMode ? (
-                        <div className="flex gap-2">
-                            <Button variant="outline" onClick={handleCancel}>
-                                Close
-                            </Button>
-                            <Button onClick={() => setViewMode(false)}>
-                                Edit
-                            </Button>
-                        </div>
-                    ) : (
-                        <div className="flex gap-2">
-                            <Button variant="outline" onClick={handleCancel}>
-                                Cancel
-                            </Button>
-                            {!hasActuals && onDeleteBudget && (
-                                <Button variant="destructive" onClick={onDeleteBudget}>
-                                    Delete
+
+                            <div className="pt-4 border-t flex gap-2">
+                                <Button variant="outline" onClick={handleCancel}>
+                                    Cancel
                                 </Button>
-                            )}
-                            <Button onClick={handleSave}>
-                                Save
-                            </Button>
+                                {!hasActuals && onDeleteBudget && (
+                                    <Button variant="destructive" onClick={onDeleteBudget}>
+                                        Delete
+                                    </Button>
+                                )}
+                                <Button onClick={handleSave}>
+                                    Save
+                                </Button>
+                            </div>
                         </div>
                     )}
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </CardContent>
+            </Card>
+        </div>
     );
 }
