@@ -11,7 +11,6 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DoneBadge } from "@/pages/ProjectDetail/components/DoneBadge";
 import { Switch } from "@/components/ui/switch";
-import { TypeBadge } from "@/pages/ProjectDetail/components/TypeBadge";
 
 interface User {
     id: string;
@@ -36,11 +35,10 @@ function ActualDetail() {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [editMode, setEditMode] = useState(false);
-    const [editForm, setEditForm] = useState<Partial<any>>({});
+    const [editForm, setEditForm] = useState<Partial<any>>({ tags: '' });
     const [isAssignToModalOpen, setIsAssignToModalOpen] = useState(false);
     const [assignToSearchTerm, setAssignToSearchTerm] = useState("");
     const [selectedAssignToUser, setSelectedAssignToUser] = useState<string>("");
-    const [selectedTransaction, setSelectedTransaction] = useState<string>("");
 
     useEffect(() => {
         if (id) {
@@ -65,6 +63,10 @@ function ActualDetail() {
             const data = actualRes.data;
             setActual(data);
             setBudget(budgetRes?.data || null);
+            // Normalize tags for both actual and editForm
+            const tagsValue = Array.isArray(data.tags) ? data.tags.join(', ') : (data.tags || '');
+            setActual({ ...data, tags: tagsValue });
+            setEditForm({ ...data, tags: tagsValue });
             const projectsMap = new Map(projectsRes.data.map((p: any) => [String(p.id), p.name]));
             const transactions = Array.isArray(transactionRes.data) ? transactionRes.data : [];
             if (transactions.length > 0) {
@@ -128,15 +130,21 @@ function ActualDetail() {
                 note: editForm.note,
                 amount: editForm.amount,
                 exDate: editForm.exDate,
-                tags: editForm.tags || [],
+                // Convert tags from string to array if needed
+                tags: typeof editForm.tags === 'string' 
+                    ? editForm.tags.split(/\s*,\s*/).map((t: string) => t.trim()).filter((t: string) => t !== '')
+                    : (editForm.tags as string[]),
                 assignedTo: editForm.assignedTo,
                 done: editForm.done,
             };
             
             const res = await actualApi.update(id, updateData);
             toast.success("Actual updated successfully");
-            setActual(res.data);
-            setEditForm(res.data);
+            const responseData = res.data;
+            // Normalize tags to string for both actual and editForm
+            const tagsValue = Array.isArray(responseData.tags) ? responseData.tags.join(', ') : (responseData.tags || '');
+            setActual({ ...responseData, tags: tagsValue });
+            setEditForm({ ...responseData, tags: tagsValue });
             setEditMode(false);
             setLoading(false);
         } catch (error: any) {
@@ -260,7 +268,7 @@ function ActualDetail() {
                                     <div className="space-y-1">
                                         <Label className="text-xs text-muted-foreground">Tags</Label>
                                         <div className="flex flex-wrap gap-1">
-                                            {actual.tags.map((tag: string, idx: number) => (
+                                            {((typeof actual.tags === 'string' ? actual.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t.length > 0) : actual.tags) as string[]).map((tag: string, idx: number) => (
                                                 <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">
                                                     {tag}
                                                 </span>
@@ -316,7 +324,7 @@ function ActualDetail() {
                                 </div>
                             </div>
                         ) : (
-                            <div className="space-y-4">
+                            <div className="space-y-6">
                                 <div className="flex items-center gap-2">
                                     <Label htmlFor="done" className="whitespace-nowrap">Done</Label>
                                     <Switch
@@ -331,7 +339,7 @@ function ActualDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Name *</Label>
+                                    <Label className="mb-1">Name *</Label>
                                     <Input
                                         value={editForm.name || ''}
                                         onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
@@ -340,7 +348,7 @@ function ActualDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Amount *</Label>
+                                    <Label className="mb-1">Amount *</Label>
                                     <Input
                                         type="text"
                                         value={formatNumber(editForm.amount || 0)}
@@ -354,7 +362,7 @@ function ActualDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Type *</Label>
+                                    <Label className="mb-1">Type *</Label>
                                     <div className="flex gap-2 mt-1">
                                         <Button
                                             type="button"
@@ -382,7 +390,7 @@ function ActualDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Execution Date</Label>
+                                    <Label className="mb-1">Execution Date</Label>
                                     <Input
                                         type="date"
                                         value={editForm.exDate ? new Date(editForm.exDate).toISOString().split('T')[0] : ''}
@@ -392,7 +400,7 @@ function ActualDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Note</Label>
+                                    <Label className="mb-1">Note</Label>
                                     <textarea
                                         value={editForm.note || ''}
                                         onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
@@ -402,20 +410,17 @@ function ActualDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Tags</Label>
+                                    <Label className="mb-1">Tags</Label>
                                     <Input
-                                        value={editForm.tags?.join(', ') || ''}
-                                        onChange={(e) => setEditForm({ 
-                                            ...editForm, 
-                                            tags: e.target.value.split(/\s*,\s*/).map(t => t.trim()).filter(t => t !== '') 
-                                        })}
+                                        value={typeof editForm.tags === 'string' ? editForm.tags : (Array.isArray(editForm.tags) ? (editForm.tags as string[]).join(', ') : '')}
+                                        onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })}
                                         className="mt-1"
                                         placeholder="tag1, tag2"
                                     />
                                 </div>
                                 
                                 <div>
-                                    <Label>Assigned to</Label>
+                                    <Label className="mb-1">Assigned to</Label>
                                     <div className="flex gap-2 mt-1">
                                         <Input
                                             value={editForm.assignedTo ? getUserById(editForm.assignedTo) : ""}

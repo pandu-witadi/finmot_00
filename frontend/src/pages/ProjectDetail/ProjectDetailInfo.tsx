@@ -138,33 +138,35 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center gap-2">
-                <ActiveBadge active={project.active} />
-                <DoneBadge done={project.done} />
-            </div>
-
-            <Card>
-                <CardHeader>
-                    <h1 className="text-2xl font-bold">
-                        {isEditing ? "Edit Project" : "Project Information"}
-                    </h1>
-                </CardHeader>
+            <div className="max-w-4xl mx-auto">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <ActiveBadge active={project.active} />
+                            <DoneBadge done={project.done} />
+                        </div>
+                    </CardHeader>
+                    
+                    <div className="px-6 pt-4">
+                        <h1 className="text-2xl font-bold">
+                            {isEditing ? "Edit Project" : "Project Information"}
+                        </h1>
+                    </div>
                 
-                <CardContent className="space-y-6">
+                    <CardContent className="space-y-6">
                     {!isEditing ? (
                         <div className="space-y-4">
-                            <div className="flex items-start justify-between">
-                                <div className="space-y-1">
-                                    <Label className="text-sm font-medium text-muted-foreground">Code</Label>
-                                    <div className="text-lg font-semibold">{project.code}</div>
-                                </div>
-                                <div className="space-y-1 text-right">
-                                    <Label className="text-sm font-medium text-muted-foreground">Name</Label>
-                                    <div className="text-lg font-semibold">{project.name}</div>
-                                </div>
+                            <div>
+                                <Label className="text-sm font-medium text-muted-foreground">Code</Label>
+                                <div className="text-lg font-semibold mt-1">{project.code}</div>
                             </div>
                             
-                            <div className="flex items-center gap-2">
+                            <div>
+                                <Label className="text-sm font-medium text-muted-foreground">Name</Label>
+                                <div className="text-lg font-semibold mt-1">{project.name}</div>
+                            </div>
+                            
+                            <div>
                                 <span className={`text-xs px-2 py-1 rounded ${
                                     project.typ === 'project'
                                         ? 'bg-blue-100 text-blue-700'
@@ -179,16 +181,19 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             {project.note && (
                                 <div className="space-y-1">
                                     <Label className="text-xs text-muted-foreground">Note</Label>
-                                    <div className="text-sm text-muted-foreground whitespace-pre-wrap">
+                                    <div className="text-sm text-muted-foreground whitespace-pre-wrap mt-1">
                                         {project.note}
                                     </div>
                                 </div>
                             )}
                             
-                            <div className="flex items-center gap-2">
+                            <div>
                                 <div className="text-sm text-muted-foreground">
                                     Start: {project.stDate ? new Date(project.stDate).toLocaleDateString() : 'N/A'}
                                 </div>
+                            </div>
+                            
+                            <div>
                                 <div className="text-sm text-muted-foreground">
                                     End: {project.endDate ? new Date(project.endDate).toLocaleDateString() : 'Ongoing'}
                                 </div>
@@ -197,7 +202,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             {project.tags && project.tags.length > 0 && (
                                 <div className="space-y-1">
                                     <Label className="text-xs text-muted-foreground">Tags</Label>
-                                    <div className="flex flex-wrap gap-1">
+                                    <div className="flex flex-wrap gap-1 mt-1">
                                         {project.tags.map((tag: string, idx: number) => (
                                             <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">
                                                 {tag}
@@ -208,27 +213,24 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             )}
                             
                             <div className="pt-4 border-t space-y-2">
-                                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                    <span>Last updated: {formatDateTime(project.updatedAt)}</span>
+                                <div className="text-xs text-muted-foreground">
+                                    Last updated: {formatDateTime(project.updatedAt)}
                                 </div>
                                 {project.updatedBy && (
-                                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                        {(() => {
-                                            const user = getUserName(project.updatedBy);
-                                            return <span>Updated by: {user}</span>;
-                                        })()}
+                                    <div className="text-xs text-muted-foreground">
+                                        Updated by: {getUserName(project.updatedBy)}
                                     </div>
                                 )}
                             </div>
 
-                            <div className="pt-4 border-t flex gap-2">
+                            <div className="pt-4 border-t">
                                 <Button variant="destructive" onClick={() => setIsEditing(true)}>
                                     Edit
                                 </Button>
                             </div>
                         </div>
                     ) : (
-                        <div className="space-y-4">
+                        <div className="space-y-6">
                             <div className="flex items-center gap-2">
                                 <Label htmlFor="editActive" className="whitespace-nowrap">Active</Label>
                                 <Switch
@@ -256,7 +258,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             </div>
                             
                             <div>
-                                <Label>Code *</Label>
+                                <Label className="mb-1">Code *</Label>
                                 <Input
                                     value={editForm.code}
                                     onChange={(e) => handleChange('code', e.target.value)}
@@ -265,7 +267,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             </div>
                             
                             <div>
-                                <Label>Name *</Label>
+                                <Label className="mb-1">Name *</Label>
                                 <Input
                                     value={editForm.name}
                                     onChange={(e) => handleChange('name', e.target.value)}
@@ -274,7 +276,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             </div>
                             
                             <div>
-                                <Label>Type *</Label>
+                                <Label className="mb-1">Type *</Label>
                                 <div className="flex gap-2 mt-1">
                                     <Button
                                         type="button"
@@ -314,7 +316,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label>Start Date</Label>
+                                    <Label className="mb-1">Start Date</Label>
                                     <Input
                                         type="date"
                                         value={editForm.stDate ? new Date(editForm.stDate).toISOString().split('T')[0] : ''}
@@ -323,7 +325,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                                     />
                                 </div>
                                 <div>
-                                    <Label>End Date</Label>
+                                    <Label className="mb-1">End Date</Label>
                                     <Input
                                         type="date"
                                         value={editForm.endDate ? new Date(editForm.endDate).toISOString().split('T')[0] : ''}
@@ -334,7 +336,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             </div>
                             
                             <div>
-                                <Label>Note</Label>
+                                <Label className="mb-1">Note</Label>
                                 <textarea
                                     value={editForm.note}
                                     onChange={(e) => handleChange('note', e.target.value)}
@@ -344,7 +346,7 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                             </div>
                             
                             <div>
-                                <Label>Tags</Label>
+                                <Label className="mb-1">Tags</Label>
                                 <Input
                                     value={editForm.tags}
                                     onChange={(e) => handleChange('tags', e.target.value)}
@@ -364,7 +366,8 @@ export function ProjectDetailInfo({ project, onSave }: ProjectDetailInfoProps) {
                         </div>
                     )}
                 </CardContent>
-            </Card>
+                </Card>
+            </div>
         </div>
     );
 }

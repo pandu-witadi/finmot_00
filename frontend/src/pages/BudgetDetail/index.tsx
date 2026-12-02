@@ -319,7 +319,7 @@ export function BudgetDetail() {
                                 </div>
                             </div>
                         ) : (
-                            <div className="space-y-4">
+                            <div className="space-y-6">
                                 <div className="flex items-center gap-2">
                                     <Label htmlFor="budgetDone" className="whitespace-nowrap">Done</Label>
                                     <Switch
@@ -334,7 +334,7 @@ export function BudgetDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Name *</Label>
+                                    <Label className="mb-1">Name *</Label>
                                     <Input
                                         value={editForm.name || ''}
                                         onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
@@ -343,7 +343,7 @@ export function BudgetDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Amount *</Label>
+                                    <Label className="mb-1">Amount *</Label>
                                     <Input
                                         type="text"
                                         value={formatNumber(editForm.amount || 0)}
@@ -357,7 +357,7 @@ export function BudgetDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Type *</Label>
+                                    <Label className="mb-1">Type *</Label>
                                     <div className="flex gap-2 mt-1">
                                         <Button
                                             type="button"
@@ -385,7 +385,7 @@ export function BudgetDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Note</Label>
+                                    <Label className="mb-1">Note</Label>
                                     <textarea
                                         value={editForm.note || ''}
                                         onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
@@ -395,7 +395,7 @@ export function BudgetDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Tags</Label>
+                                    <Label className="mb-1">Tags</Label>
                                     <Input
                                         value={typeof editForm.tags === 'string' ? editForm.tags : (Array.isArray(editForm.tags) ? editForm.tags.join(', ') : '')}
                                         onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })}

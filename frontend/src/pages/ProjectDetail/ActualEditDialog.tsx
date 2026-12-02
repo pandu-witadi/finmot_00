@@ -13,7 +13,6 @@ import { formatDate, formatDateTime } from "@/utils/dateFormatters";
 import { useState, useEffect } from "react";
 import { userApi } from "@/services/api";
 import { EditActualForm } from "./types";
-import { parseTags } from "@/utils/formatters";
 
 interface ActualEditDialogProps {
     isOpen: boolean;
@@ -118,9 +117,9 @@ export function ActualEditDialog({
                             
                             <div className="space-y-1">
                                 <Label className="text-xs text-muted-foreground">Tags</Label>
-                                {editActualForm.tags && (typeof editActualForm.tags === 'string' ? editActualForm.tags.trim().length > 0 : editActualForm.tags.length > 0) ? (
+                                {editActualForm.tags && editActualForm.tags.length > 0 ? (
                                     <div className="flex flex-wrap gap-1">
-                                        {(typeof editActualForm.tags === 'string' ? editActualForm.tags.split(',').map(t => t.trim()).filter(t => t.length > 0) : editActualForm.tags).map((tag: string, idx) => (
+                                        {((typeof editActualForm.tags === 'string' ? editActualForm.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t.length > 0) : editActualForm.tags) as string[]).map((tag: string, idx: number) => (
                                             <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">{tag}</span>
                                         ))}
                                     </div>
@@ -197,8 +196,8 @@ export function ActualEditDialog({
                                 <Label htmlFor="editActualTags">Tags (comma-separated)</Label>
                                 <Input
                                     id="editActualTags"
-                                    value={editActualForm.tags?.join(', ') || ''}
-                                    onChange={e => setEditActualForm(prev => ({ ...prev, tags: e.target.value.split(/\s*,\s*/).map(t => t.trim()).filter(t => t !== '') }))}
+                                    value={typeof editActualForm.tags === 'string' ? editActualForm.tags : (Array.isArray(editActualForm.tags) ? (editActualForm.tags as string[]).join(', ') : '')}
+                                    onChange={e => setEditActualForm(prev => ({ ...prev, tags: e.target.value }))}
                                     placeholder="tag1, tag2"
                                 />
                             </div>

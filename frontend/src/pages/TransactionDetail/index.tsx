@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import { transactionApi, actualApi, userApi, api } from "@/services/api";
+import { transactionApi, userApi, api } from "@/services/api";
 import { Transaction } from "../ProjectDetail/types";
 import { formatNumber, getTypeLabel } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/dateFormatters";
@@ -19,11 +19,6 @@ interface User {
     id: string;
     name: string;
     email: string;
-}
-
-interface Project {
-    id: string;
-    name: string;
 }
 
 const filterUsers = (users: User[], searchTerm: string): User[] => {
@@ -67,8 +62,10 @@ function TransactionDetail() {
         try {
             const res = await transactionApi.getById(id);
             const data = res.data;
-            setTransaction(data);
-            setEditForm(data);
+            // Normalize tags for both transaction and editForm
+            const tagsValue = Array.isArray(data.tags) ? data.tags.join(', ') : (data.tags || '');
+            setTransaction({ ...data, tags: tagsValue });
+            setEditForm({ ...data, tags: tagsValue });
             setLoading(false);
         } catch (error: any) {
             const errorMessage = error?.response?.data?.error || "Failed to load transaction";
@@ -150,12 +147,14 @@ function TransactionDetail() {
 
         setLoading(true);
         try {
+            const tagsString = typeof editForm.tags === 'string' ? editForm.tags : (editForm.tags as string[]).join(', ');
             const updateData = {
                 name: editForm.name.trim(),
                 type: editForm.type,
                 amount: editForm.amount,
                 amountPaid: editForm.amountPaid,
-                tags: editForm.tags || [],
+                // Convert tags from string to array
+                tags: tagsString.split(/\s*,\s*/).map((t: string) => t.trim()).filter((t: string) => t !== ''),
                 done: editForm.done,
                 exDate: editForm.exDate,
                 assignedTo: editForm.assignedTo,
@@ -163,8 +162,11 @@ function TransactionDetail() {
             
             const res = await transactionApi.update(id, updateData);
             toast.success("Transaction updated successfully");
-            setTransaction(res.data);
-            setEditForm(res.data);
+            const responseData = res.data;
+            // Normalize tags to string for both transaction and editForm
+            const normalizedTags = Array.isArray(responseData.tags) ? responseData.tags.join(', ') : (responseData.tags || '');
+            setTransaction({ ...responseData, tags: normalizedTags });
+            setEditForm({ ...responseData, tags: normalizedTags as string });
             setEditMode(false);
             setLoading(false);
         } catch (error: any) {
@@ -306,11 +308,15 @@ function TransactionDetail() {
                                     <div className="space-y-1">
                                         <Label className="text-xs text-muted-foreground">Tags</Label>
                                         <div className="flex flex-wrap gap-1">
-                                            {transaction.tags.map((tag, idx) => (
-                                                <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">
-                                                    {tag}
-                                                </span>
-                                            ))}
+                                            {(() => {
+                                                const tagsValue = typeof transaction.tags === 'string' ? transaction.tags : (transaction.tags as string[]).join(', ');
+                                                const tagsArray = tagsValue.split(',').map((t: string) => t.trim()).filter((t: string) => t.length > 0);
+                                                return tagsArray.map((tag: string, idx: number) => (
+                                                    <span key={idx} className="text-xs px-2 py-1 bg-muted rounded">
+                                                        {tag}
+                                                    </span>
+                                                ));
+                                            })()}
                                         </div>
                                     </div>
                                 )}
@@ -368,7 +374,7 @@ function TransactionDetail() {
                                                                 </Link>
                                                             </td>
                                                             <td className="px-3 py-2 text-center">
-                                                                <TypeBadge type={actual.type} size="sm" />
+                                                                <TypeBadge type={actual.type} />
                                                             </td>
                                                             <td className="px-3 py-2 text-right font-medium">
                                                                 {formatNumber(actual.amount)}
@@ -409,9 +415,9 @@ function TransactionDetail() {
                                 </div>
                             </div>
                         ) : (
-                            <div className="space-y-4">
+                            <div className="space-y-6">
                                 <div>
-                                    <Label>Name *</Label>
+                                    <Label className="mb-1">Name *</Label>
                                     <Input
                                         value={editForm.name || ''}
                                         onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
@@ -433,7 +439,7 @@ function TransactionDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Type *</Label>
+                                    <Label className="mb-1">Type *</Label>
                                     <Tabs
                                         value={editForm.type || 'income'}
                                         onValueChange={(value) => setEditForm({ ...editForm, type: value as 'income' | 'expense' })}
@@ -451,12 +457,12 @@ function TransactionDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Amount (calculated from actuals)</Label>
+                                    <Label className="mb-1">Amount (calculated from actuals)</Label>
                                     <div className="text-sm text-muted-foreground mb-1">{formatNumber(editForm.amount || 0)}</div>
                                 </div>
                                 
                                 <div>
-                                    <Label>Amount Paid *</Label>
+                                    <Label className="mb-1">Amount Paid *</Label>
                                     <Input
                                         type="text"
                                         value={formatNumber(editForm.amountPaid || 0)}
@@ -470,13 +476,13 @@ function TransactionDetail() {
                                 </div>
                                 
                                 <div>
-                                    <Label>Tags</Label>
+                                    <Label className="mb-1">Tags</Label>
                                     <Input
-                                        value={editForm.tags?.join(', ') || ''}
-                                        onChange={(e) => setEditForm({ 
-                                            ...editForm, 
-                                            tags: e.target.value.split(/\s*,\s*/).map(t => t.trim()).filter(t => t !== '') 
-                                        })}
+                                        value={(() => {
+                                            const tagsValue = typeof editForm.tags === 'string' ? editForm.tags : (editForm.tags as string[]).join(', ');
+                                            return tagsValue;
+                                        })()}
+                                        onChange={(e) => setEditForm({ ...editForm, tags: e.target.value as any })}
                                         className="mt-1"
                                         placeholder="tag1, tag2"
                                     />
