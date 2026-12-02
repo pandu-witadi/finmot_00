@@ -980,7 +980,7 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
             <Table className="table-fixed">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-10 px-2 py-3 text-left bg-cyan-50 hover:bg-muted">
+                        <TableHead className="w-8 px-2 py-3 text-left bg-cyan-50 hover:bg-muted">
                             <input
                                 type="checkbox"
                                 className="h-4 w-4 accent-primary"
@@ -1033,7 +1033,7 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
         if (!hasActuals) {
             return (
                 <BudgetSortableRow key={budget.id} id={budget.id} disabled={false}>
-                    <TableCell className="w-10 px-2 py-3 text-left hover:bg-muted">
+                    <TableCell className="w-8 px-2 py-3 text-left hover:bg-muted">
                         <input
                             type="checkbox"
                             className="h-4 w-4 accent-primary"
@@ -1101,7 +1101,7 @@ export function TabBudgets({ projectId }: TabBudgetsProps) {
         // Shared cells for budget data that spans across all actual rows
         const sharedCells = (
             <>
-                <TableCell rowSpan={budgetActuals.length} className="w-10 px-2 text-left hover:bg-muted">
+                <TableCell rowSpan={budgetActuals.length} className="w-8 px-2 text-left hover:bg-muted">
                     <input
                         type="checkbox"
                         className="h-4 w-4 accent-primary"

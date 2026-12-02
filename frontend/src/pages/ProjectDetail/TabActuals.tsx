@@ -851,7 +851,7 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead className="w-10 px-2 py-3 bg-cyan-50 hover:bg-muted">
+                                        <TableHead className="w-8 px-2 py-3 bg-cyan-50 hover:bg-muted">
                                             <input
                                                 type="checkbox"
                                                 className="h-4 w-4 accent-primary"
@@ -873,7 +873,7 @@ export function TabActuals({ projectId, active }: TabActualsProps) {
                                 <TableBody>
                                     {filteredActuals.map((actual) => (
                                         <ActualSortableRow key={actual.id} id={actual.id} disabled={false}>
-                                            <TableCell className="w-10 px-2 py-3 text-left hover:bg-muted">
+                                            <TableCell className="w-8 px-2 py-3 text-left hover:bg-muted">
                                                 <input
                                                     type="checkbox"
                                                     className="h-4 w-4 accent-primary"

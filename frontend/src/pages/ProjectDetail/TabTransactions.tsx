@@ -560,7 +560,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                 <Table className="table-fixed">
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="w-10 px-2 py-3 text-left bg-cyan-50 hover:bg-muted">
+                            <TableHead className="w-8 px-2 py-3 text-left bg-cyan-50 hover:bg-muted">
                                 <input
                                     type="checkbox"
                                     className="h-4 w-4 accent-primary"
@@ -576,11 +576,11 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                             <TableHead className="w-[13%] px-2 text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">Tags</TableHead>
                             <TableHead className="w-[12%] px-2 text-center border-b border-gray-200 bg-cyan-50 hover:bg-muted">stat</TableHead>
                             <TableHead className="text-right w-[14%] border-b border-gray-200 bg-cyan-50 hover:bg-muted">Amount</TableHead>
-                            <TableHead className="w-[6%] text-right border-b border-gray-200 bg-cyan-50 hover:bg-muted">exDate</TableHead>
+                            <TableHead className="w-[8%] text-right border-b border-gray-200 bg-cyan-50 hover:bg-muted">exDate</TableHead>
                             <TableHead className="w-[14%] text-left border-b border-gray-200 bg-cyan-50 hover:bg-muted">asgTo</TableHead>
-                            <TableHead className="text-left w-[23%] border-l-2 border-border bg-cyan-50 hover:bg-muted">actName</TableHead>
-                            <TableHead className="text-right w-[18%] bg-cyan-50 hover:bg-muted">actAmount</TableHead>
-                            <TableHead className="text-left w-[9%] bg-cyan-50 hover:bg-muted">actDate</TableHead>
+                            <TableHead className="text-left w-[25%] border-l-2 border-border bg-cyan-50 hover:bg-muted">actName</TableHead>
+                            <TableHead className="text-right w-[14%] bg-cyan-50 hover:bg-muted">actAmount</TableHead>
+                            <TableHead className="text-right w-[8%] bg-cyan-50 hover:bg-muted">actDate</TableHead>
                         </TableRow>
                     </TableHeader>
                     <SortableContext items={filteredTransactions.map((t) => t.id)} strategy={verticalListSortingStrategy}>
@@ -616,7 +616,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
         if (!hasActuals) {
             return (
                 <TransactionSortableRow key={transaction.id} id={transaction.id} disabled={false}>
-                    <TableCell className="w-10 px-2 py-3 text-left hover:bg-muted">
+                    <TableCell className="w-8 px-2 py-3 text-left hover:bg-muted">
                         <input
                             type="checkbox"
                             className="h-4 w-4 accent-primary"
@@ -669,7 +669,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                             <span className="text-[10px] italic text-muted-foreground">{formatNumber(transaction.amountPaid)}</span>
                         </div>
                     </TableCell>
-                    <TableCell className="w-[6%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[8%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
                         <span className="text-xs">{formatDate(transaction.exDate)}</span>
                     </TableCell>
                     <TableCell className="w-[25%] text-left border-b border-gray-200 hover:bg-muted">
@@ -680,10 +680,10 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                     <TableCell rowSpan={transactionActuals.length} className="w-[28%] text-left border-b border-gray-200 border-l-2 border-border hover:bg-muted">
                         <span className="text-sm text-muted-foreground">—</span>
                     </TableCell>
-                    <TableCell className="w-[18%] text-right border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[14%] text-right border-b border-gray-200 hover:bg-muted">
                         <span className="text-sm text-muted-foreground">—</span>
                     </TableCell>
-                    <TableCell className="w-[9%] text-left border-b border-gray-200 hover:bg-muted">
+                    <TableCell className="w-[8%] text-right border-b border-gray-200 hover:bg-muted">
                         <span className="text-xs text-muted-foreground">-</span>
                     </TableCell>
                 </TransactionSortableRow>
@@ -693,7 +693,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
         // Shared cells for transaction data that spans across all actual rows
         const sharedCells = (
             <>
-                <TableCell rowSpan={transactionActuals.length} className="w-10 px-2 py-3 text-left hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-8 px-2 py-3 text-left hover:bg-muted">
                     <input
                         type="checkbox"
                         className="h-4 w-4 accent-primary"
@@ -746,7 +746,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                             <span className="text-[10px] italic text-muted-foreground">{formatNumber(transaction.amountPaid)}</span>
                         </div>
                     </TableCell>
-                <TableCell rowSpan={transactionActuals.length} className="w-[6%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
+                <TableCell rowSpan={transactionActuals.length} className="w-[8%] text-right text-sm text-muted-foreground border-b border-gray-200 hover:bg-muted">
                     <span className="text-xs">{formatDate(transaction.exDate)}</span>
                 </TableCell>
                 <TableCell rowSpan={transactionActuals.length} className="w-[14%] text-left border-b border-gray-200 hover:bg-muted">
@@ -763,7 +763,7 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
             <TransactionSortableRow key={rowKey} id={transaction.id} disabled={!isDraggable}>
                 {index === 0 && sharedCells}
                 {/* Actual row cells - only rendered when actuals exist */}
-                <TableCell className={`w-[23%] text-left ${lastRowClass} border-l-2 border-border border-b border-gray-200 hover:bg-muted`}>
+                <TableCell className={`w-[25%] text-left ${lastRowClass} border-l-2 border-border border-b border-gray-200 hover:bg-muted`}>
                     <div className="flex flex-col gap-0.5">
                         <span className="text-sm">{actual?.name}</span>
                         {actual?.projectName && (
@@ -777,12 +777,12 @@ export function TabTransactions({ projectId }: TabTransactionsProps) {
                         )}
                     </div>
                 </TableCell>
-                <TableCell className={`w-[18%] text-right ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
+                <TableCell className={`w-[14%] text-right ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
                     <span className="text-xs text-muted-foreground">
                         {formatNumber(actual?.amount || 0)}
                     </span>
                 </TableCell>
-                <TableCell className={`w-[9%] text-left ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
+                <TableCell className={`w-[8%] text-right ${lastRowClass} border-b border-gray-200 hover:bg-muted`}>
                     <span className="text-xs text-muted-foreground">
                         {actual?.exDate ? formatDate(actual.exDate) : '-'}
                     </span>
